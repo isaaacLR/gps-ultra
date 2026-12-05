@@ -12,7 +12,7 @@
         android:id="@+id/wpIndex"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:background="@color/text"
+        android:background="@drawable/bg_circle"
         android:gravity="center"
         android:textColor="@color/bg"
         android:textSize="11sp"
@@ -33,7 +33,7 @@
             android:id="@+id/wpSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/inter"
             android:textColor="@color/muted"
             android:textSize="11sp" />
     </LinearLayout>

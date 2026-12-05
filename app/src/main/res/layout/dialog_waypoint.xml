@@ -11,7 +11,7 @@
         android:id="@+id/wpCoordsInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="monospace"
+        android:fontFamily="@font/inter"
         android:textColor="@color/muted" />
 
     <com.google.android.material.textfield.TextInputLayout

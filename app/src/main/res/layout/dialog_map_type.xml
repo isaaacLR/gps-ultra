@@ -28,7 +28,7 @@
             android:clickable="true"
             android:focusable="true"
             app:cardBackgroundColor="@color/bg"
-            app:cardCornerRadius="0dp"
+            app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/line_strong"
             app:strokeWidth="1dp">
@@ -65,7 +65,7 @@
             android:clickable="true"
             android:focusable="true"
             app:cardBackgroundColor="@color/bg"
-            app:cardCornerRadius="0dp"
+            app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/line_strong"
             app:strokeWidth="1dp">
@@ -102,7 +102,7 @@
             android:clickable="true"
             android:focusable="true"
             app:cardBackgroundColor="@color/bg"
-            app:cardCornerRadius="0dp"
+            app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/line_strong"
             app:strokeWidth="1dp">
@@ -144,7 +144,7 @@
             android:clickable="true"
             android:focusable="true"
             app:cardBackgroundColor="@color/bg"
-            app:cardCornerRadius="0dp"
+            app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/line_strong"
             app:strokeWidth="1dp">
@@ -181,7 +181,7 @@
             android:clickable="true"
             android:focusable="true"
             app:cardBackgroundColor="@color/bg"
-            app:cardCornerRadius="0dp"
+            app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/line_strong"
             app:strokeWidth="1dp">
@@ -218,7 +218,7 @@
             android:clickable="true"
             android:focusable="true"
             app:cardBackgroundColor="@color/bg"
-            app:cardCornerRadius="0dp"
+            app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/line_strong"
             app:strokeWidth="1dp">

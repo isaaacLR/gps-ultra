@@ -31,11 +31,76 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.GPSUltra.BottomSheetDialog</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
+        <item name="sliderStyle">@style/Slider.Modern</item>
+        <item name="materialSwitchStyle">@style/Switch.Modern</item>
+        <item name="textAppearanceHeadlineSmall">@style/TA.Title</item>
+        <item name="textAppearanceTitleLarge">@style/TA.Title</item>
+        <item name="textAppearanceTitleMedium">@style/TA.Body.Medium</item>
+        <item name="textAppearanceBodyLarge">@style/TA.Body</item>
+        <item name="textAppearanceBodyMedium">@style/TA.Body</item>
+        <item name="textAppearanceBodySmall">@style/TA.Small</item>
+        <item name="textAppearanceLabelLarge">@style/TA.Button</item>
+        <item name="textAppearanceLabelMedium">@style/TA.Small</item>
+    </style>
+
+    <style name="TA.Title" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+    <style name="TA.Body" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TA.Body.Medium">
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TA.Small" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TA.Button" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <!-- Thin track, round white thumb, no tick dots -->
+    <style name="Slider.Modern" parent="Widget.Material3.Slider">
+        <item name="trackHeight">4dp</item>
+        <item name="thumbWidth">22dp</item>
+        <item name="thumbHeight">22dp</item>
+        <item name="thumbRadius">11dp</item>
+        <item name="thumbTrackGapSize">0dp</item>
+        <item name="trackStopIndicatorSize">0dp</item>
+        <item name="trackInsideCornerSize">2dp</item>
+        <item name="tickVisible">false</item>
+        <item name="haloRadius">0dp</item>
+        <item name="thumbElevation">2dp</item>
+        <item name="thumbColor">#FFFFFF</item>
+        <item name="trackColorActive">#FFFFFF</item>
+        <item name="trackColorInactive">#2E2E2E</item>
+        <item name="labelBehavior">gone</item>
+    </style>
+
+    <style name="Switch.Modern" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <style name="ShapeSquare" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">0dp</item>
+        <item name="cornerSize">12dp</item>
     </style>
 
     <style name="ThemeOverlay.GPSUltra.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
@@ -53,8 +118,10 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textSize">11sp</item>
-        <item name="android:letterSpacing">0.16</item>
+        <item name="android:letterSpacing">0.08</item>
         <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">500</item>
         <item name="android:textColor">@color/muted</item>
     </style>
 
@@ -66,16 +133,19 @@
 
     <style name="Value" parent="Label">
         <item name="android:textColor">@color/text</item>
+        <item name="android:textFontWeight">600</item>
     </style>
 
     <style name="Btn.Primary" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/text</item>
         <item name="android:textColor">@color/bg</item>
         <item name="iconTint">@color/bg</item>
-        <item name="cornerRadius">0dp</item>
-        <item name="android:letterSpacing">0.14</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textSize">13sp</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">600</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
@@ -84,10 +154,12 @@
         <item name="strokeColor">@color/line_strong</item>
         <item name="android:textColor">@color/text</item>
         <item name="iconTint">@color/text</item>
-        <item name="cornerRadius">0dp</item>
-        <item name="android:letterSpacing">0.12</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textSize">11sp</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">500</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
@@ -111,20 +183,24 @@
     <style name="Btn.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:textColor">@color/text</item>
         <item name="iconTint">@color/text</item>
-        <item name="android:letterSpacing">0.12</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textSize">11sp</item>
-        <item name="cornerRadius">0dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="cornerRadius">12dp</item>
     </style>
 
     <style name="Btn.Seg" parent="Widget.Material3.Button.OutlinedButton">
         <item name="backgroundTint">@color/seg_bg</item>
         <item name="android:textColor">@color/seg_text</item>
         <item name="strokeColor">@color/line_strong</item>
-        <item name="cornerRadius">0dp</item>
-        <item name="android:letterSpacing">0.1</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textSize">11sp</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">500</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:minHeight">40dp</item>
@@ -137,7 +213,10 @@
     </style>
 
     <style name="NavText" parent="TextAppearance.Material3.LabelSmall">
-        <item name="android:letterSpacing">0.12</item>
-        <item name="android:textSize">10sp</item>
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:textSize">11sp</item>
     </style>
 </resources>

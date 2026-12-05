@@ -150,6 +150,19 @@ class MainActivity : AppCompatActivity() {
     private var deviceFix: Location? = null
     private var centerOnNextFix = false
     private var deviceUpdatesOn = false
+    private var lm: android.location.LocationManager? = null
+    private val lmListener = android.location.LocationListener { l -> onDeviceFix(l) }
+    private val locateTimeout = Runnable {
+        if (centerOnNextFix) {
+            centerOnNextFix = false
+            val last = bestLastKnown()
+            if (last != null) {
+                onDeviceFix(last, force = true)
+                map.controller.animateTo(GeoPoint(last.latitude, last.longitude), max(map.zoomLevelDouble, 16.5).coerceAtMost(map.maxZoomLevel), 600L)
+                snack("Última ubicación conocida")
+            } else snack("Sin señal GPS. Sal a un lugar abierto e inténtalo de nuevo.")
+        }
+    }
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             result.lastLocation?.let { onDeviceFix(it) }
@@ -1084,34 +1097,33 @@ class MainActivity : AppCompatActivity() {
         return m
     }
 
-    /** Square monochrome waypoint badges: start = white, end = black, middle = dark grey. */
+    /** Circular monochrome waypoint badges: start = white, end = black, middle = dark grey. */
     private fun numberIcon(n: Int, start: Boolean, end: Boolean, hasPause: Boolean): Drawable {
         val key = "$n-$start-$end-$hasPause"
         iconCache[key]?.let { return it }
-        val size = dpi(26f)
+        val size = dpi(28f)
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
+        val r = size / 2f
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val fill = when {
+        paint.color = if (start) Color.BLACK else Color.WHITE
+        c.drawCircle(r, r, r, paint)
+        paint.color = when {
             start -> Color.WHITE
             end -> Color.BLACK
-            else -> Color.rgb(42, 42, 42)
+            else -> Color.rgb(38, 38, 38)
         }
-        paint.color = if (start) Color.BLACK else Color.WHITE
-        c.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
-        paint.color = fill
-        val bw = dp(1.5f)
-        c.drawRect(bw, bw, size - bw, size - bw, paint)
+        c.drawCircle(r, r, r - dp(2f), paint)
         if (hasPause) {
             paint.color = ContextCompat.getColor(this, R.color.warning)
-            c.drawRect(size - dp(7f), 0f, size.toFloat(), dp(7f), paint)
+            c.drawCircle(size - dp(5f), dp(5f), dp(4.5f), paint)
         }
         paint.color = if (start) Color.BLACK else Color.WHITE
         paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Typeface.DEFAULT_BOLD
-        paint.textSize = dp(if (n < 100) 11.5f else 9f)
-        val y = size / 2f - (paint.descent() + paint.ascent()) / 2
-        c.drawText(n.toString(), size / 2f, y, paint)
+        paint.typeface = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.inter_semibold) ?: Typeface.DEFAULT_BOLD
+        paint.textSize = dp(if (n < 100) 12f else 9.5f)
+        val y = r - (paint.descent() + paint.ascent()) / 2
+        c.drawText(n.toString(), r, y, paint)
         val d = BitmapDrawable(resources, bmp)
         iconCache[key] = d
         return d
@@ -1222,7 +1234,7 @@ class MainActivity : AppCompatActivity() {
             btn.setTextColor(Color.WHITE)
             btn.backgroundTintList = bg
             btn.strokeColor = stroke
-            btn.cornerRadius = 0
+            btn.cornerRadius = dpi(17f)
             btn.insetTop = 0
             btn.insetBottom = 0
             btn.minHeight = dpi(34f)
@@ -1563,43 +1575,75 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun startDeviceUpdates() {
-        val client = fused ?: return
         if (deviceUpdatesOn || !hasLocationPermission()) return
-        try {
-            val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
-                .setMinUpdateIntervalMillis(1000L)
-                .build()
-            client.requestLocationUpdates(req, locationCallback, Looper.getMainLooper())
-            deviceUpdatesOn = true
-            client.lastLocation.addOnSuccessListener { l -> if (l != null && deviceFix == null) onDeviceFix(l) }
-        } catch (_: Exception) {
+        if (SimulationState.snapshot.status == SimulationState.Status.IDLE) clearStaleMock()
+        deviceUpdatesOn = true
+        fused?.let { client ->
+            try {
+                val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
+                    .setMinUpdateIntervalMillis(1000L)
+                    .build()
+                client.requestLocationUpdates(req, locationCallback, Looper.getMainLooper())
+                client.lastLocation.addOnSuccessListener { l -> if (l != null && deviceFix == null) onDeviceFix(l) }
+            } catch (_: Exception) {
+            }
+        }
+        // Plain GPS/network listeners too: works without Play Services and when fused is stuck.
+        val m = lm ?: (getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager).also { lm = it }
+        for (p in listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)) {
+            try {
+                if (m.isProviderEnabled(p)) m.requestLocationUpdates(p, 1000L, 0f, lmListener, Looper.getMainLooper())
+            } catch (_: Exception) {
+            }
         }
     }
 
     private fun stopDeviceUpdates() {
         if (!deviceUpdatesOn) return
-        try {
-            fused?.removeLocationUpdates(locationCallback)
-        } catch (_: Exception) {
-        }
+        try { fused?.removeLocationUpdates(locationCallback) } catch (_: Exception) { }
+        try { lm?.removeUpdates(lmListener) } catch (_: Exception) { }
         deviceUpdatesOn = false
+    }
+
+    /** If the app was killed mid-simulation, Android may still be in mock mode: switch it off. */
+    @SuppressLint("MissingPermission")
+    private fun clearStaleMock() {
+        if (!MockLocationProvider.isMockAppAllowed(this)) return
+        try { fused?.setMockMode(false) } catch (_: Exception) { }
+        val m = getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        val names = mutableListOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+        if (Build.VERSION.SDK_INT >= 31) names.add(android.location.LocationManager.FUSED_PROVIDER)
+        for (p in names) try { m.removeTestProvider(p) } catch (_: Exception) { }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun bestLastKnown(): Location? {
+        val m = getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        return listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.PASSIVE_PROVIDER)
+            .mapNotNull { p -> runCatching { m.getLastKnownLocation(p) }.getOrNull() }
+            .filter { !isMockFix(it) }
+            .maxByOrNull { it.time }
     }
 
     private fun isMockFix(l: Location): Boolean =
         if (Build.VERSION.SDK_INT >= 31) l.isMock else @Suppress("DEPRECATION") l.isFromMockProvider
 
-    private fun onDeviceFix(l: Location) {
+    private fun onDeviceFix(l: Location, force: Boolean = false) {
         // While simulating, Android hands back our own simulated fixes: never show those as "real".
-        if (isMockFix(l) || SimulationState.snapshot.status != SimulationState.Status.IDLE) {
-            deviceOverlay.position = null
+        if (!force && (isMockFix(l) || SimulationState.snapshot.status != SimulationState.Status.IDLE)) {
+            if (SimulationState.snapshot.status != SimulationState.Status.IDLE) deviceOverlay.position = null
             map.invalidate()
             return
         }
+        // Keep the most accurate recent fix (GPS and network both report).
+        val prev = deviceFix
+        if (!force && prev != null && l.time - prev.time < 3000 && l.accuracy > prev.accuracy * 1.5f) return
         deviceFix = l
         deviceOverlay.position = LatLon(l.latitude, l.longitude)
         deviceOverlay.accuracyM = if (l.hasAccuracy()) l.accuracy else 0f
         if (centerOnNextFix) {
             centerOnNextFix = false
+            b.root.removeCallbacks(locateTimeout)
             map.controller.animateTo(GeoPoint(l.latitude, l.longitude), max(map.zoomLevelDouble, 16.5).coerceAtMost(map.maxZoomLevel), 700L)
         }
         map.invalidate()
@@ -1618,13 +1662,27 @@ class MainActivity : AppCompatActivity() {
             permissionLauncher.launch(permissionsToRequest())
             return
         }
+        val m = getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        if (!androidx.core.location.LocationManagerCompat.isLocationEnabled(m)) {
+            snack("Activa la ubicación del teléfono")
+            openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            return
+        }
+        stopDeviceUpdates()
         startDeviceUpdates()
         val fix = deviceFix
-        if (fix != null && System.currentTimeMillis() - fix.time < 60_000) {
+        if (fix != null && System.currentTimeMillis() - fix.time < 30_000) {
             map.controller.animateTo(GeoPoint(fix.latitude, fix.longitude), max(map.zoomLevelDouble, 16.5).coerceAtMost(map.maxZoomLevel), 600L)
         } else {
             centerOnNextFix = true
-            snack("Buscando tu ubicación…")
+            bestLastKnown()?.let { last ->
+                // Jump to the last known spot right away; the live fix refines it.
+                deviceOverlay.position = LatLon(last.latitude, last.longitude)
+                deviceOverlay.accuracyM = last.accuracy
+                map.controller.animateTo(GeoPoint(last.latitude, last.longitude), max(map.zoomLevelDouble, 15.5).coerceAtMost(map.maxZoomLevel), 600L)
+            }
+            b.root.removeCallbacks(locateTimeout)
+            b.root.postDelayed(locateTimeout, 12_000)
         }
     }
 
@@ -1689,7 +1747,7 @@ class MainActivity : AppCompatActivity() {
                 SimulationState.Status.PAUSED -> R.color.warning
                 SimulationState.Status.FINISHED -> R.color.text
             }
-            b.statusDot.setBackgroundColor(ContextCompat.getColor(this, dotColor))
+            b.statusDot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, dotColor))
             b.statusTitle.text = when (st.status) {
                 SimulationState.Status.IDLE -> "Detenido · ${cfg.mode.label}"
                 SimulationState.Status.RUNNING -> "Simulando · ${st.mode.label}"

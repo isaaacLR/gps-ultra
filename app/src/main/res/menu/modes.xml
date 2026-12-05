@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/navStatic" android:icon="@drawable/ic_place" android:title="FIJO" />
-    <item android:id="@+id/navRandom" android:icon="@drawable/ic_shuffle" android:title="ALEATORIO" />
-    <item android:id="@+id/navRoute" android:icon="@drawable/ic_route" android:title="RUTA" />
-    <item android:id="@+id/navCircle" android:icon="@drawable/ic_loop" android:title="CÍRCULO" />
-    <item android:id="@+id/navP2P" android:icon="@drawable/ic_flag" android:title="DESTINOS" />
+    <item android:id="@+id/navStatic" android:icon="@drawable/ic_place" android:title="Fijo" />
+    <item android:id="@+id/navRandom" android:icon="@drawable/ic_shuffle" android:title="Aleatorio" />
+    <item android:id="@+id/navRoute" android:icon="@drawable/ic_route" android:title="Ruta" />
+    <item android:id="@+id/navCircle" android:icon="@drawable/ic_loop" android:title="Círculo" />
+    <item android:id="@+id/navP2P" android:icon="@drawable/ic_flag" android:title="Destinos" />
 </menu>
