@@ -1,0 +1,95 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build signed release APK
+        id: build
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+
+      - name: Verify signature and rename
+        id: apk
+        run: |
+          set -e
+          SRC=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          VERSION="1.0.${GITHUB_RUN_NUMBER}"
+          OUT="GPS-Ultra-v${VERSION}.apk"
+          cp "$SRC" "$OUT"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$OUT" | tee verify.txt
+          "$BT/aapt2" dump badging "$OUT" | head -5 | tee -a verify.txt
+          ls -la "$OUT" | tee -a verify.txt
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.apk.outputs.version }}
+          name: GPS Ultra v${{ steps.apk.outputs.version }}
+          make_latest: true
+          files: ${{ steps.apk.outputs.file }}
+          body: |
+            **GPS Ultra** – APK de versión Release, firmado y listo para instalar.
+
+            1. Descarga `${{ steps.apk.outputs.file }}` desde tu teléfono (en *Assets*, abajo).
+            2. Ábrelo y permite *Instalar apps desconocidas* para tu navegador si Android lo pide.
+            3. En Ajustes › Opciones de desarrollador › *Seleccionar app de ubicación simulada*, elige **GPS Ultra**.
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and smoke-test on an Android 14 emulator
+        id: smoke
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/scripts/smoke-test.sh ${{ steps.apk.outputs.file }}
+
+      - name: Publish CI results branch
+        if: always()
+        run: |
+          set +e
+          mkdir -p /tmp/ci && cp -r smoke /tmp/ci/ 2>/dev/null; cp build.log verify.txt /tmp/ci/ 2>/dev/null
+          echo "run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} build=${{ steps.build.outcome }} smoke=${{ steps.smoke.outcome }}" > /tmp/ci/STATUS.txt
+          tail -c 200000 /tmp/ci/build.log > /tmp/ci/build-tail.log 2>/dev/null; rm -f /tmp/ci/build.log
+          cd /tmp/ci && git init -q && git checkout -q -b ci-results
+          git config user.name "ci-bot" && git config user.email "ci-bot@users.noreply.github.com"
+          git add -A && git commit -qm "CI results run ${GITHUB_RUN_NUMBER}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-results
