@@ -33,7 +33,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFavAdd"
-            style="@style/Btn.Outline"
+            style="@style/Btn.Glass"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
             android:layout_marginStart="4dp"

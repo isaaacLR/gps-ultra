@@ -30,7 +30,7 @@
             android:id="@+id/btnDone"
             style="@style/Btn.Primary"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:text="Listo" />
     </LinearLayout>
 
@@ -73,46 +73,11 @@
                 android:id="@+id/speedValue"
                 style="@style/Value" />
         </LinearLayout>
-        <com.google.android.material.button.MaterialButtonToggleGroup
+        <com.google.android.material.tabs.TabLayout
             android:id="@+id/speedPresets"
+            style="@style/Segmented"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:selectionRequired="false"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/presetWalk"
-                style="@style/Btn.Seg"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:text="Caminar" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/presetRun"
-                style="@style/Btn.Seg"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:text="Correr" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/presetBike"
-                style="@style/Btn.Seg"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:text="Bici" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/presetCar"
-                style="@style/Btn.Seg"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:text="Auto" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+            android:layout_marginTop="12dp" />
         <com.google.android.material.slider.Slider
             android:id="@+id/speedSlider"
             android:layout_width="match_parent"
@@ -211,7 +176,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDraw"
-                style="@style/Btn.Outline"
+                style="@style/Btn.Glass"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
@@ -226,7 +191,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnUndo"
-                style="@style/Btn.Outline"
+                style="@style/Btn.Glass"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
@@ -241,7 +206,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnReverse"
-                style="@style/Btn.Outline"
+                style="@style/Btn.Glass"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
@@ -256,7 +221,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnClearPts"
-                style="@style/Btn.Outline"
+                style="@style/Btn.Glass"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
@@ -290,38 +255,11 @@
             style="@style/Label"
             android:layout_marginTop="16dp"
             android:text="Recorrido" />
-        <com.google.android.material.button.MaterialButtonToggleGroup
+        <com.google.android.material.tabs.TabLayout
             android:id="@+id/loopToggle"
+            style="@style/Segmented"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnOneWay"
-                style="@style/Btn.Seg"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:text="Ida" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRoundTrip"
-                style="@style/Btn.Seg"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:text="Ida y vuelta" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLoop"
-                style="@style/Btn.Seg"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:text="Circuito" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+            android:layout_marginTop="12dp" />
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switchRepeat"
             android:layout_width="match_parent"
@@ -522,7 +460,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditCoords"
-                style="@style/Btn.Outline"
+                style="@style/Btn.Glass"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
@@ -537,7 +475,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCopy"
-                style="@style/Btn.Outline"
+                style="@style/Btn.Glass"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"

@@ -85,17 +85,6 @@ class WaypointAdapter(
         }
     }
 
-    companion object {
-        const val COLOR_START = 0xFFFFFFFF.toInt()
-        const val COLOR_END = 0xFF000000.toInt()
-        const val COLOR_MID = 0xFF2A2A2A.toInt()
-
-        fun roleColor(i: Int, n: Int) = when {
-            i == 0 -> COLOR_START
-            i == n - 1 -> COLOR_END
-            else -> COLOR_MID
-        }
-    }
 }
 
 class FavoriteAdapter(

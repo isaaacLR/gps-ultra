@@ -45,12 +45,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.gms.location.FusedLocationProviderClient
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
@@ -58,6 +53,8 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.tabs.TabLayout
+import org.osmdroid.util.BoundingBox
 import com.gpsultra.app.R
 import com.gpsultra.app.data.Storage
 import com.gpsultra.app.databinding.ActivityMainBinding
@@ -146,7 +143,6 @@ class MainActivity : AppCompatActivity() {
     private var favorites = mutableListOf<Favorite>()
 
     // Real device location (Google-Maps-like blue dot)
-    private var fused: FusedLocationProviderClient? = null
     private var deviceFix: Location? = null
     private var centerOnNextFix = false
     private var deviceUpdatesOn = false
@@ -161,11 +157,6 @@ class MainActivity : AppCompatActivity() {
                 map.controller.animateTo(GeoPoint(last.latitude, last.longitude), max(map.zoomLevelDouble, 16.5).coerceAtMost(map.maxZoomLevel), 600L)
                 snack("Última ubicación conocida")
             } else snack("Sin señal GPS. Sal a un lugar abierto e inténtalo de nuevo.")
-        }
-    }
-    private val locationCallback = object : LocationCallback() {
-        override fun onLocationResult(result: LocationResult) {
-            result.lastLocation?.let { onDeviceFix(it) }
         }
     }
 
@@ -207,7 +198,6 @@ class MainActivity : AppCompatActivity() {
         favorites = storage.loadFavorites()
         mapStyle = storage.mapStyle
         selectedAddress = storage.selectedAddress
-        fused = runCatching { LocationServices.getFusedLocationProviderClient(this) }.getOrNull()
 
         setupMap()
         setupInsets()
@@ -220,6 +210,12 @@ class MainActivity : AppCompatActivity() {
         refreshQuickFavorites()
         updatePanelText()
         refreshOverlays()
+        if (savedInstanceState == null) {
+            b.bottomStack.translationY = dp(60f)
+            b.bottomStack.alpha = 0f
+            b.bottomStack.animate().translationY(0f).alpha(1f).setDuration(420)
+                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0.9f, 0.2f, 1f)).start()
+        }
 
         if (!storage.onboarded) {
             storage.onboarded = true
@@ -316,14 +312,14 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             b.topBar.updatePadding(left = bars.left + dpi(12f), top = bars.top + dpi(10f), right = bars.right + dpi(12f))
-            b.panel.updatePadding(bottom = bars.bottom)
+            b.bottomStack.updatePadding(left = bars.left + dpi(10f), right = bars.right + dpi(10f), bottom = bars.bottom + dpi(8f))
             insets
         }
+        // The tab bar floats inside our own padded stack: don't let it add system-bar padding again.
+        ViewCompat.setOnApplyWindowInsetsListener(b.modeNav) { _, insets -> insets }
     }
 
     private fun setupPanel() {
-        // The bottom navigation handles insets itself by default; the panel already does it.
-        ViewCompat.setOnApplyWindowInsetsListener(b.modeNav) { _, insets -> insets }
         b.btnStartStop.setOnClickListener {
             if (SimulationState.snapshot.status != SimulationState.Status.IDLE) SimulationService.stop(this) else tryStart()
         }
@@ -422,27 +418,18 @@ class MainActivity : AppCompatActivity() {
         bindingUi = false
     }
 
-    private fun changeMode(m: MovementMode) {
+    private fun changeMode(m: MovementMode, hint: Boolean = true) {
+        if (cfg.mode == m) return
         setDrawing(false)
         cfg.mode = m
         undoStack.clear()
-        saveCfg(true)
-        lastUiKey = null
-        onSimState(SimulationState.snapshot)
-        updateModeUi()
-        refreshOverlays()
-        snack(modeHint(m))
-    }
-
-    private fun changeModeTo(m: MovementMode) {
-        if (cfg.mode == m) return
-        cfg.mode = m
         saveCfg(true)
         syncModeNav()
         lastUiKey = null
         onSimState(SimulationState.snapshot)
         updateModeUi()
         refreshOverlays()
+        if (hint) snack(modeHint(m))
     }
 
     private fun modeHint(m: MovementMode) = when (m) {
@@ -491,38 +478,39 @@ class MainActivity : AppCompatActivity() {
             wpAdapter = null
             wpTouchHelper = null
             settingsDialog = null
+            releaseMapFraming()
         }
         v.btnDone.setOnClickListener { d.dismiss() }
 
         // Movement
-        v.speedPresets.addOnButtonCheckedListener { _, id, checked ->
-            if (!checked || bindingUi) return@addOnButtonCheckedListener
-            val kmh = SPEED_PRESETS[id] ?: return@addOnButtonCheckedListener
-            cfg.speedKmh = kmh.toDouble()
-            v.speedSlider.setSafe(kmh.toFloat())
+        SPEEDS.forEach { (label, _) -> v.speedPresets.addTab(v.speedPresets.newTab().setText(label)) }
+        v.speedPresets.onSelect { i ->
+            cfg.speedKmh = SPEEDS[i].second.toDouble()
+            v.speedSlider.setSafe(cfg.speedKmh.toFloat())
             onSpeedChanged()
         }
-        v.speedSlider.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.speedKmh = value.toDouble()
+        v.speedSlider.onUserChange {
+            cfg.speedKmh = it.toDouble()
             syncSpeedPresets()
             onSpeedChanged()
         }
 
-        // Area
-        v.radiusSlider.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.radiusM = sliderToRadius(value)
+        // Area: the circle is redrawn live while dragging; the map re-frames when you let go.
+        v.radiusSlider.onUserChange {
+            cfg.radiusM = sliderToRadius(it)
             v.radiusValue.text = Fmt.radius(cfg.radiusM)
             saveCfg(true)
             updatePanelText()
-            refreshOverlays()
+            refreshShapes()
         }
-        v.switchClockwise.setOnCheckedChangeListener { _, checked ->
-            if (bindingUi) return@setOnCheckedChangeListener
-            cfg.clockwise = checked
+        v.radiusSlider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {}
+            override fun onStopTrackingTouch(slider: Slider) = frameForSheet()
+        })
+        v.switchClockwise.onToggle {
+            cfg.clockwise = it
             saveCfg(true)
-            refreshOverlays()
+            refreshShapes()
         }
 
         // Route
@@ -534,13 +522,7 @@ class MainActivity : AppCompatActivity() {
                     showWaypointDialog(position)
                 }
 
-                override fun onWaypointDelete(position: Int) {
-                    val list = currentPoints()
-                    if (position !in list.indices) return
-                    pushUndo()
-                    list.removeAt(position)
-                    onPointsChanged()
-                }
+                override fun onWaypointDelete(position: Int) = removePoint(position)
 
                 override fun onWaypointStartDrag(holder: RecyclerView.ViewHolder) {
                     wpTouchHelper?.startDrag(holder)
@@ -549,90 +531,63 @@ class MainActivity : AppCompatActivity() {
         wpAdapter = adapter
         v.waypointList.layoutManager = LinearLayoutManager(this)
         v.waypointList.adapter = adapter
-        val helper = ItemTouchHelper(reorderCallback(
-            list = { currentPoints() },
-            adapter = { adapter },
-            onStart = { pushUndo() },
-            onDone = { onPointsChanged() }
-        ))
-        helper.attachToRecyclerView(v.waypointList)
-        wpTouchHelper = helper
+        wpTouchHelper = ItemTouchHelper(reorderCallback({ currentPoints() }, { adapter }, { pushUndo() }, { onPointsChanged() }))
+            .also { it.attachToRecyclerView(v.waypointList) }
 
         v.btnDraw.setOnClickListener {
             d.dismiss()
             setDrawing(true)
         }
         v.btnUndo.setOnClickListener { undo() }
-        v.btnReverse.setOnClickListener {
-            if (currentPoints().size < 2) return@setOnClickListener
-            pushUndo()
-            currentPoints().reverse()
-            onPointsChanged()
-        }
+        v.btnReverse.setOnClickListener { editPoints(min = 2) { it.reverse() } }
         v.btnClearPts.setOnClickListener {
-            if (currentPoints().isEmpty()) return@setOnClickListener
-            pushUndo()
-            currentPoints().clear()
-            onPointsChanged()
+            editPoints(min = 1) { it.clear() }
             snack("Puntos borrados · puedes deshacer")
         }
-        v.loopToggle.addOnButtonCheckedListener { _, id, checked ->
-            if (!checked || bindingUi) return@addOnButtonCheckedListener
-            cfg.routeLoop = when (id) {
-                R.id.btnRoundTrip -> RouteLoop.ROUND_TRIP
-                R.id.btnLoop -> RouteLoop.LOOP
-                else -> RouteLoop.ONE_WAY
-            }
+        LOOPS.forEach { (label, _) -> v.loopToggle.addTab(v.loopToggle.newTab().setText(label)) }
+        v.loopToggle.onSelect { i ->
+            cfg.routeLoop = LOOPS[i].second
             v.switchRepeat.isVisible = cfg.routeLoop != RouteLoop.ONE_WAY
             saveCfg(true)
-            refreshOverlays()
+            refreshShapes()
             updatePanelText()
             updatePointsValue()
         }
-        v.switchRepeat.setOnCheckedChangeListener { _, checked ->
-            if (bindingUi) return@setOnCheckedChangeListener
-            cfg.repeat = checked
+        v.switchRepeat.onToggle {
+            cfg.repeat = it
             saveCfg(true)
         }
-        v.p2pPauseSlider.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.p2pPauseSec = value.roundToInt()
+        v.p2pPauseSlider.onUserChange {
+            cfg.p2pPauseSec = it.roundToInt()
             v.p2pPauseValue.text = Fmt.duration(cfg.p2pPauseSec.toDouble())
             saveCfg(true)
         }
 
         // Advanced
-        v.advVariation.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.speedVariation = value / 100.0
-            v.variationValue.text = "±${value.roundToInt()} %"
+        v.advVariation.onUserChange {
+            cfg.speedVariation = it / 100.0
+            v.variationValue.text = "±${it.roundToInt()} %"
             saveCfg(true)
         }
-        v.advPauseProb.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.pauseProbability = value / 100.0
-            v.pauseProbValue.text = "${value.roundToInt()} %"
+        v.advPauseProb.onUserChange {
+            cfg.pauseProbability = it / 100.0
+            v.pauseProbValue.text = "${it.roundToInt()} %"
             saveCfg(true)
         }
         v.advPauseRange.addOnChangeListener { slider, _, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            val vals = slider.values
-            if (vals.size >= 2) {
-                cfg.pauseMinSec = vals[0].roundToInt()
-                cfg.pauseMaxSec = vals[1].roundToInt()
-            }
+            if (!fromUser || slider.values.size < 2) return@addOnChangeListener
+            cfg.pauseMinSec = slider.values[0].roundToInt()
+            cfg.pauseMaxSec = slider.values[1].roundToInt()
             v.pauseRangeValue.text = pauseRangeText()
             saveCfg(true)
         }
-        v.advInterval.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.updateIntervalMs = value.roundToInt()
+        v.advInterval.onUserChange {
+            cfg.updateIntervalMs = it.roundToInt()
             v.intervalValue.text = intervalText()
             saveCfg(true)
         }
-        v.advNoise.setOnCheckedChangeListener { _, checked ->
-            if (bindingUi) return@setOnCheckedChangeListener
-            cfg.gpsNoise = checked
+        v.advNoise.onToggle {
+            cfg.gpsNoise = it
             saveCfg(true)
         }
         v.btnResetAdvanced.setOnClickListener {
@@ -652,9 +607,12 @@ class MainActivity : AppCompatActivity() {
         v.btnCopy.setOnClickListener { copySelected() }
 
         bindSettings()
+        // Half-height and no dimming, so the map (circle, route) stays visible above it.
+        d.behavior.maxHeight = (resources.displayMetrics.heightPixels * 0.56).roundToInt()
         d.behavior.skipCollapsed = true
         d.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         d.show()
+        v.root.post { frameForSheet() }
     }
 
     /** Pushes the current config into the open settings sheet (no-op when it is closed). */
@@ -683,13 +641,7 @@ class MainActivity : AppCompatActivity() {
         v.radiusSlider.setSafe(radiusToSlider(cfg.radiusM))
         v.radiusValue.text = Fmt.radius(cfg.radiusM)
         v.switchClockwise.isChecked = cfg.clockwise
-        v.loopToggle.check(
-            when (cfg.routeLoop) {
-                RouteLoop.ONE_WAY -> R.id.btnOneWay
-                RouteLoop.ROUND_TRIP -> R.id.btnRoundTrip
-                RouteLoop.LOOP -> R.id.btnLoop
-            }
-        )
+        v.loopToggle.getTabAt(LOOPS.indexOfFirst { it.second == cfg.routeLoop })?.select()
         v.switchRepeat.isChecked = cfg.repeat
         v.switchRepeat.isVisible = cfg.routeLoop != RouteLoop.ONE_WAY
         v.p2pPauseSlider.setSafe(cfg.p2pPauseSec.toFloat())
@@ -700,21 +652,40 @@ class MainActivity : AppCompatActivity() {
         v.advPauseProb.setSafe((cfg.pauseProbability * 100).toFloat())
         v.pauseProbValue.text = "${(cfg.pauseProbability * 100).roundToInt()} %"
         val r = v.advPauseRange
-        val lo = stepped(r.valueFrom, r.valueTo, r.stepSize, minOf(cfg.pauseMinSec, cfg.pauseMaxSec).toFloat())
-        val hi = stepped(r.valueFrom, r.valueTo, r.stepSize, maxOf(cfg.pauseMinSec, cfg.pauseMaxSec).toFloat())
-        r.values = listOf(lo, hi)
+        r.values = listOf(
+            stepped(r.valueFrom, r.valueTo, r.stepSize, minOf(cfg.pauseMinSec, cfg.pauseMaxSec).toFloat()),
+            stepped(r.valueFrom, r.valueTo, r.stepSize, maxOf(cfg.pauseMinSec, cfg.pauseMaxSec).toFloat())
+        )
         v.pauseRangeValue.text = pauseRangeText()
         v.advInterval.setSafe(cfg.updateIntervalMs.toFloat())
         v.intervalValue.text = intervalText()
         v.advNoise.isChecked = cfg.gpsNoise
-        bindingUi = false
         syncSpeedPresets()
+        bindingUi = false
 
         wpAdapter?.notifyDataSetChanged()
         v.waypointEmpty.isVisible = currentPoints().isEmpty()
         v.btnUndo.isEnabled = undoStack.isNotEmpty()
         updatePointsValue()
     }
+
+    // ---- tiny listener helpers (keep the settings code short)
+
+    private fun Slider.onUserChange(block: (Float) -> Unit) =
+        addOnChangeListener { _, value, fromUser -> if (fromUser) block(value) }
+
+    private fun android.widget.CompoundButton.onToggle(block: (Boolean) -> Unit) =
+        setOnCheckedChangeListener { _, checked -> if (!bindingUi) block(checked) }
+
+    private fun TabLayout.onSelect(block: (Int) -> Unit) =
+        addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                if (!bindingUi) block(tab.position)
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab) {}
+            override fun onTabReselected(tab: TabLayout.Tab) {}
+        })
 
     private fun onSpeedChanged() {
         s?.speedValue?.text = speedText()
@@ -730,18 +701,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun intervalText() = String.format(Locale.US, "%.2f s", cfg.updateIntervalMs / 1000.0)
 
+    /** The segment always shows the speed's category; the slider fine-tunes inside it. */
     private fun syncSpeedPresets() {
         val v = s ?: return
-        val was = bindingUi
-        bindingUi = true
-        val id = SPEED_PRESETS.entries.firstOrNull { it.value == cfg.speedKmh.roundToInt() }?.key
-        if (id != null) v.speedPresets.check(id) else v.speedPresets.clearChecked()
-        bindingUi = was
+        val kmh = cfg.speedKmh
+        val i = when {
+            kmh <= 7 -> 0
+            kmh <= 14 -> 1
+            kmh <= 30 -> 2
+            else -> 3
+        }
+        if (v.speedPresets.selectedTabPosition != i) {
+            val was = bindingUi
+            bindingUi = true
+            v.speedPresets.getTabAt(i)?.select()
+            bindingUi = was
+        }
     }
 
     private fun updatePointsValue() {
-        val v = s ?: return
-        v.pointsValue.text = routeSummary() ?: "0"
+        s?.pointsValue?.text = routeSummary() ?: "0"
     }
 
     private fun sliderToRadius(v: Float): Double {
@@ -763,6 +742,49 @@ class MainActivity : AppCompatActivity() {
 
     private fun Slider.setSafe(v: Float) {
         value = stepped(valueFrom, valueTo, stepSize, v)
+    }
+
+    // ================================================================ framing the map above sheets
+
+    /**
+     * Fits what is being edited (radius circle, route) into the part of the map that is still
+     * visible between the search bar and the open sheet, by shifting the map's centre up.
+     */
+    private fun frameForSheet() {
+        val sheet = settingsDialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return
+        val loc = IntArray(2)
+        sheet.getLocationOnScreen(loc)
+        val visibleTop = b.topBar.bottom + dpi(8f)
+        val visibleBottom = loc[1] - dpi(8f)
+        if (visibleBottom - visibleTop < dpi(120f)) return
+        val bbox = editingBounds() ?: return
+        val pad = dpi(28f)
+        val zoom = MapView.getTileSystem().getBoundingBoxZoom(bbox, map.width - 2 * pad, visibleBottom - visibleTop - 2 * pad)
+            .let { if (it == Double.MIN_VALUE) 16.0 else it }
+            .coerceIn(map.minZoomLevel, map.maxZoomLevel)
+            .coerceAtMost(17.5)
+        map.setMapCenterOffset(0, (visibleTop + visibleBottom) / 2 - map.height / 2)
+        map.controller.animateTo(bbox.centerWithDateLine, zoom, 450L)
+    }
+
+    private fun releaseMapFraming() {
+        if (map.mapCenterOffsetY == 0) return
+        // Keep the visible picture still while removing the offset.
+        val c = map.projection.fromPixels(map.width / 2, map.height / 2)
+        map.setMapCenterOffset(0, 0)
+        map.controller.setCenter(c)
+    }
+
+    private fun editingBounds(): BoundingBox? {
+        val pts: List<LatLon> = when (cfg.mode) {
+            MovementMode.RANDOM, MovementMode.CIRCULAR -> selected?.let { c ->
+                listOf(0.0, 90.0, 180.0, 270.0).map { GeoMath.destination(c, it, cfg.radiusM * 1.08) }
+            } ?: emptyList()
+            MovementMode.ROUTE, MovementMode.POINT_TO_POINT -> currentPoints().map { it.toLatLon() }
+            MovementMode.STATIC -> selected?.let { listOf(it) } ?: emptyList()
+        }
+        if (pts.isEmpty()) return null
+        return BoundingBox(pts.maxOf { it.lat }, pts.maxOf { it.lon }, pts.minOf { it.lat }, pts.minOf { it.lon })
     }
 
     // ================================================================ panel text
@@ -872,12 +894,9 @@ class MainActivity : AppCompatActivity() {
     private fun currentPoints(): MutableList<Waypoint> = cfg.pointsFor(cfg.mode)
 
     private fun addOrInsertWaypoint(p: GeoPoint) {
-        val list = currentPoints()
         val idx = findInsertIndex(p)
-        pushUndo()
         val w = Waypoint(p.latitude, p.longitude, 0)
-        if (idx >= 0) list.add(idx, w) else list.add(w)
-        onPointsChanged()
+        editPoints { if (idx >= 0) it.add(idx, w) else it.add(w) }
     }
 
     private fun findInsertIndex(p: GeoPoint): Int {
@@ -905,6 +924,18 @@ class MainActivity : AppCompatActivity() {
         if (len2 < 1e-3f) return hypot(px - ax, py - ay)
         val t = (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0f, 1f)
         return hypot(px - (ax + t * dx), py - (ay + t * dy))
+    }
+
+    /** Applies an undoable edit to the current route points. */
+    private fun editPoints(min: Int = 0, edit: (MutableList<Waypoint>) -> Unit) {
+        if (currentPoints().size < min) return
+        pushUndo()
+        edit(currentPoints())
+        onPointsChanged()
+    }
+
+    private fun removePoint(index: Int) {
+        if (index in currentPoints().indices) editPoints { it.removeAt(index) }
     }
 
     private fun pushUndo() {
@@ -937,7 +968,7 @@ class MainActivity : AppCompatActivity() {
         drawing = on
         strokePx.clear()
         drawOverlay.stroke = emptyList()
-        b.fabDraw.backgroundTintList = ColorStateList.valueOf(if (on) Color.WHITE else ContextCompat.getColor(this, R.color.map_btn_bg))
+        b.fabDraw.backgroundTintList = ColorStateList.valueOf(if (on) Color.WHITE else Color.TRANSPARENT)
         b.fabDraw.iconTint = ColorStateList.valueOf(if (on) Color.BLACK else Color.WHITE)
         if (on) snack("Dibuja con el dedo · pulsa ✎ para terminar")
         map.invalidate()
@@ -1015,7 +1046,8 @@ class MainActivity : AppCompatActivity() {
 
     // ================================================================ overlays
 
-    private fun refreshOverlays() {
+    /** Cheap redraw of the area circle / planned path only (used while dragging sliders). */
+    private fun refreshShapes() {
         val sel = selected
         areaOverlay.center = if (cfg.mode == MovementMode.RANDOM) sel else null
         areaOverlay.radiusM = cfg.radiusM
@@ -1031,7 +1063,12 @@ class MainActivity : AppCompatActivity() {
             }
             else -> emptyList()
         }
+        map.invalidate()
+    }
 
+    private fun refreshOverlays() {
+        refreshShapes()
+        val sel = selected
         map.overlays.remove(deviceOverlay)
         map.overlays.remove(simOverlay)
         map.overlays.remove(drawOverlay)
@@ -1135,13 +1172,7 @@ class MainActivity : AppCompatActivity() {
         val w = list[index]
         val builder = MaterialAlertDialogBuilder(this)
             .setTitle(if (cfg.mode == MovementMode.POINT_TO_POINT) "Destino ${index + 1}" else "Punto ${index + 1}")
-            .setNeutralButton("Eliminar") { _, _ ->
-                if (index in list.indices) {
-                    pushUndo()
-                    list.removeAt(index)
-                    onPointsChanged()
-                }
-            }
+            .setNeutralButton("Eliminar") { _, _ -> removePoint(index) }
             .setNegativeButton("Cerrar", null)
         if (cfg.mode == MovementMode.ROUTE) {
             val v = DialogWaypointBinding.inflate(layoutInflater)
@@ -1169,7 +1200,7 @@ class MainActivity : AppCompatActivity() {
         hideKeyboard()
         Geocoding.parseCoordinates(q)?.let { ll ->
             hideResults()
-            if (cfg.mode.usesWaypoints) changeModeTo(MovementMode.STATIC)
+            if (cfg.mode.usesWaypoints) changeMode(MovementMode.STATIC, hint = false)
             selectLocation(ll, moveCamera = true, address = null)
             return
         }
@@ -1199,9 +1230,7 @@ class MainActivity : AppCompatActivity() {
         hideKeyboard()
         if (cfg.mode.usesWaypoints) {
             // In route modes a search result becomes the next point of the route.
-            pushUndo()
-            currentPoints().add(Waypoint(p.lat, p.lon, 0))
-            onPointsChanged()
+            editPoints { it.add(Waypoint(p.lat, p.lon, 0)) }
             map.controller.animateTo(GeoPoint(p.lat, p.lon), max(map.zoomLevelDouble, 15.0), 800L)
             snack("Añadido a la ruta: ${p.name}")
         } else {
@@ -1223,25 +1252,17 @@ class MainActivity : AppCompatActivity() {
     private fun refreshQuickFavorites() {
         val g = b.quickFavGroup
         g.removeAllViews()
-        val bg = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.map_btn_bg))
-        val stroke = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.line_strong))
         favorites.take(15).forEachIndexed { i, f ->
-            val btn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
-            btn.text = f.name.uppercase(Locale.getDefault())
-            btn.isAllCaps = false
-            btn.letterSpacing = 0.1f
-            btn.textSize = 11f
+            val btn = TextView(this)
+            btn.text = f.name
+            btn.setBackgroundResource(R.drawable.glass_capsule)
             btn.setTextColor(Color.WHITE)
-            btn.backgroundTintList = bg
-            btn.strokeColor = stroke
-            btn.cornerRadius = dpi(17f)
-            btn.insetTop = 0
-            btn.insetBottom = 0
-            btn.minHeight = dpi(34f)
-            btn.minimumHeight = dpi(34f)
-            btn.setPadding(dpi(14f), 0, dpi(14f), 0)
+            btn.textSize = 13f
             btn.gravity = Gravity.CENTER
-            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpi(34f))
+            btn.setPadding(dpi(16f), 0, dpi(16f), 0)
+            btn.isClickable = true
+            btn.stateListAnimator = android.animation.AnimatorInflater.loadStateListAnimator(this, R.animator.press)
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpi(36f))
             if (i > 0) lp.marginStart = dpi(6f)
             btn.layoutParams = lp
             btn.setOnClickListener { openFavorite(f) }
@@ -1252,7 +1273,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openFavorite(f: Favorite) {
-        if (cfg.mode.usesWaypoints) changeModeTo(MovementMode.STATIC)
+        if (cfg.mode.usesWaypoints) changeMode(MovementMode.STATIC, hint = false)
         selectLocation(LatLon(f.lat, f.lon), moveCamera = true, address = f.address.ifBlank { f.name })
     }
 
@@ -1460,7 +1481,7 @@ class MainActivity : AppCompatActivity() {
                 if (ll == null) snack("Coordenadas no válidas")
                 else {
                     settingsDialog?.dismiss()
-                    if (cfg.mode.usesWaypoints) changeModeTo(MovementMode.STATIC)
+                    if (cfg.mode.usesWaypoints) changeMode(MovementMode.STATIC, hint = false)
                     selectLocation(ll, moveCamera = true, address = null)
                 }
             }
@@ -1480,7 +1501,7 @@ class MainActivity : AppCompatActivity() {
             MapStyle.HYBRID to v.optHybrid,
             MapStyle.OSM to v.optOsm
         )
-        val line = ContextCompat.getColor(this, R.color.line_strong)
+        val line = ContextCompat.getColor(this, R.color.glass_edge)
         cards.forEach { (style, card) ->
             val sel = style == mapStyle
             card.strokeWidth = if (sel) dpi(2f) else dpi(1f)
@@ -1578,29 +1599,19 @@ class MainActivity : AppCompatActivity() {
         if (deviceUpdatesOn || !hasLocationPermission()) return
         if (SimulationState.snapshot.status == SimulationState.Status.IDLE) clearStaleMock()
         deviceUpdatesOn = true
-        fused?.let { client ->
-            try {
-                val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
-                    .setMinUpdateIntervalMillis(1000L)
-                    .build()
-                client.requestLocationUpdates(req, locationCallback, Looper.getMainLooper())
-                client.lastLocation.addOnSuccessListener { l -> if (l != null && deviceFix == null) onDeviceFix(l) }
-            } catch (_: Exception) {
-            }
-        }
-        // Plain GPS/network listeners too: works without Play Services and when fused is stuck.
+        // Android's own providers: GPS, network and (Android 12+) fused. No Play Services needed.
         val m = lm ?: (getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager).also { lm = it }
-        for (p in listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)) {
+        for (p in liveProviders()) {
             try {
                 if (m.isProviderEnabled(p)) m.requestLocationUpdates(p, 1000L, 0f, lmListener, Looper.getMainLooper())
             } catch (_: Exception) {
             }
         }
+        if (deviceFix == null) bestLastKnown()?.let { onDeviceFix(it) }
     }
 
     private fun stopDeviceUpdates() {
         if (!deviceUpdatesOn) return
-        try { fused?.removeLocationUpdates(locationCallback) } catch (_: Exception) { }
         try { lm?.removeUpdates(lmListener) } catch (_: Exception) { }
         deviceUpdatesOn = false
     }
@@ -1609,11 +1620,17 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("MissingPermission")
     private fun clearStaleMock() {
         if (!MockLocationProvider.isMockAppAllowed(this)) return
-        try { fused?.setMockMode(false) } catch (_: Exception) { }
+        try { LocationServices.getFusedLocationProviderClient(this).setMockMode(false) } catch (_: Exception) { }
         val m = getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
         val names = mutableListOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
         if (Build.VERSION.SDK_INT >= 31) names.add(android.location.LocationManager.FUSED_PROVIDER)
         for (p in names) try { m.removeTestProvider(p) } catch (_: Exception) { }
+    }
+
+    private fun liveProviders(): List<String> {
+        val l = mutableListOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+        if (Build.VERSION.SDK_INT >= 31) l.add(android.location.LocationManager.FUSED_PROVIDER)
+        return l
     }
 
     @SuppressLint("MissingPermission")
@@ -1748,6 +1765,7 @@ class MainActivity : AppCompatActivity() {
                 SimulationState.Status.FINISHED -> R.color.text
             }
             b.statusDot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, dotColor))
+            setPulsing(st.status == SimulationState.Status.RUNNING)
             b.statusTitle.text = when (st.status) {
                 SimulationState.Status.IDLE -> "Detenido · ${cfg.mode.label}"
                 SimulationState.Status.RUNNING -> "Simulando · ${st.mode.label}"
@@ -1785,7 +1803,7 @@ class MainActivity : AppCompatActivity() {
             simOverlay.position = LatLon(st.lat, st.lon)
             simOverlay.bearing = st.bearing.toFloat()
             simOverlay.moving = st.speedMps > 0.2
-            trailOverlay.points = SimulationState.trailSnapshot()
+            trailOverlay.points = SimulationState.trail
             deviceOverlay.position = null
             if (followSim) map.controller.animateTo(GeoPoint(st.lat, st.lon))
         } else {
@@ -1794,6 +1812,24 @@ class MainActivity : AppCompatActivity() {
             if (!running) followSim = false
         }
         map.invalidate()
+    }
+
+    private var pulse: android.animation.ObjectAnimator? = null
+
+    /** Gentle breathing of the status dot while simulating (alpha only: GPU-cheap). */
+    private fun setPulsing(on: Boolean) {
+        if (on && pulse == null) {
+            pulse = android.animation.ObjectAnimator.ofFloat(b.statusDot, View.ALPHA, 1f, 0.3f).apply {
+                duration = 900
+                repeatMode = android.animation.ValueAnimator.REVERSE
+                repeatCount = android.animation.ValueAnimator.INFINITE
+                start()
+            }
+        } else if (!on) {
+            pulse?.cancel()
+            pulse = null
+            b.statusDot.alpha = 1f
+        }
     }
 
     private fun setIfChanged(tv: TextView, text: String) {
@@ -1809,11 +1845,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private val SPEED_PRESETS = mapOf(
-            R.id.presetWalk to 5,
-            R.id.presetRun to 10,
-            R.id.presetBike to 18,
-            R.id.presetCar to 50
-        )
+        private val SPEEDS = listOf("Caminar" to 5, "Correr" to 10, "Bici" to 18, "Auto" to 50)
+        private val LOOPS = listOf("Ida" to RouteLoop.ONE_WAY, "Ida y vuelta" to RouteLoop.ROUND_TRIP, "Circuito" to RouteLoop.LOOP)
     }
 }

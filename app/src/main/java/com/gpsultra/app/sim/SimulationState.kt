@@ -30,7 +30,10 @@ object SimulationState {
     var snapshot = Snapshot()
         private set
 
-    private val trail = ArrayList<LatLon>()
+    private val trailPoints = ArrayList<LatLon>()
+
+    /** Live, read-only view of the travelled path. Main thread only. */
+    val trail: List<LatLon> get() = trailPoints
     private val listeners = LinkedHashSet<(Snapshot) -> Unit>()
     private val main = Handler(Looper.getMainLooper())
 
@@ -43,8 +46,6 @@ object SimulationState {
         listeners.remove(l)
     }
 
-    fun trailSnapshot(): List<LatLon> = ArrayList(trail)
-
     private fun emit(s: Snapshot) {
         snapshot = s
         if (Looper.myLooper() == Looper.getMainLooper()) dispatch() else main.post { dispatch() }
@@ -56,15 +57,15 @@ object SimulationState {
     }
 
     fun onStarted(mode: MovementMode) {
-        trail.clear()
+        trailPoints.clear()
         emit(Snapshot(status = Status.RUNNING, mode = mode))
     }
 
     fun onPosition(status: Status, mode: MovementMode, p: SimPoint, distance: Double) {
-        val last = trail.lastOrNull()
+        val last = trailPoints.lastOrNull()
         if (last == null || GeoMath.distance(last.lat, last.lon, p.lat, p.lon) >= 2.0) {
-            trail.add(LatLon(p.lat, p.lon))
-            if (trail.size > 4000) trail.subList(0, 1000).clear()
+            trailPoints.add(LatLon(p.lat, p.lon))
+            if (trailPoints.size > 4000) trailPoints.subList(0, 1000).clear()
         }
         emit(
             snapshot.copy(
@@ -80,12 +81,12 @@ object SimulationState {
     }
 
     fun onStopped() {
-        trail.clear()
+        trailPoints.clear()
         emit(Snapshot())
     }
 
     fun onError(e: SimError) {
-        trail.clear()
+        trailPoints.clear()
         emit(Snapshot(error = e))
     }
 
