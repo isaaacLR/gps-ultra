@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="monospace"
-        android:textColor="@color/on_surface_muted" />
+        android:textColor="@color/muted" />
 
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -35,5 +35,5 @@
         android:layout_marginTop="8dp"
         android:text="Consejo: mantén presionado un punto en el mapa para arrastrarlo a otra posición."
         android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="@color/on_surface_muted" />
+        android:textColor="@color/muted" />
 </LinearLayout>

@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:text="Formato decimal. Ejemplo: 48.858370, 2.294481 (Torre Eiffel). También puedes pegar ambas en el campo de latitud."
         android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="@color/on_surface_muted" />
+        android:textColor="@color/muted" />
 
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
