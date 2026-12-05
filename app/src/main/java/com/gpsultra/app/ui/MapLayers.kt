@@ -16,7 +16,6 @@ import org.osmdroid.tileprovider.MapTileProviderBasic
 import org.osmdroid.tileprovider.tilesource.ITileSource
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
@@ -36,30 +35,14 @@ class ZyxTileSource(name: String, minZoom: Int, maxZoom: Int, base: String, copy
 object MapStyles {
     private const val ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/"
 
-    private val carto = XYTileSource(
-        "CartoVoyager", 0, 20, 256, ".png",
-        arrayOf(
-            "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-            "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-            "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
-        ),
-        "© OpenStreetMap contributors © CARTO"
-    )
+    private val streets = ZyxTileSource("EsriWorldStreet", 0, 19, ESRI + "World_Street_Map/MapServer/tile/", "© Esri")
     private val satellite = ZyxTileSource("EsriWorldImagery", 0, 19, ESRI + "World_Imagery/MapServer/tile/", "© Esri")
-    private val topo = XYTileSource(
-        "OpenTopoMapGU", 0, 17, 256, ".png",
-        arrayOf(
-            "https://a.tile.opentopomap.org/",
-            "https://b.tile.opentopomap.org/",
-            "https://c.tile.opentopomap.org/"
-        ),
-        "© OpenTopoMap (CC-BY-SA)"
-    )
+    private val topo = ZyxTileSource("EsriWorldTopo", 0, 19, ESRI + "World_Topo_Map/MapServer/tile/", "© Esri")
     private val roads = ZyxTileSource("EsriTransport", 0, 19, ESRI + "Reference/World_Transportation/MapServer/tile/", "© Esri")
     private val places = ZyxTileSource("EsriPlaces", 0, 19, ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/", "© Esri")
 
     fun base(style: MapStyle): ITileSource = when (style) {
-        MapStyle.NORMAL -> carto
+        MapStyle.NORMAL -> streets
         MapStyle.SATELLITE, MapStyle.HYBRID -> satellite
         MapStyle.TERRAIN -> topo
         MapStyle.OSM -> TileSourceFactory.MAPNIK

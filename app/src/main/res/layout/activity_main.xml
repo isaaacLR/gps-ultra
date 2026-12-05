@@ -681,7 +681,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="Mapas: © OpenStreetMap contributors · © CARTO · © Esri · © OpenTopoMap\nBúsqueda: Nominatim (OpenStreetMap)"
+                android:text="Mapas: © Esri · © OpenStreetMap contributors\nBúsqueda: Nominatim (OpenStreetMap)"
                 android:textColor="@color/on_surface_muted"
                 android:textSize="10sp" />
         </LinearLayout>

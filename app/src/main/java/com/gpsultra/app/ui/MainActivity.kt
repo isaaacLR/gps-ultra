@@ -111,6 +111,7 @@ class MainActivity : AppCompatActivity() {
     private val iconCache = HashMap<String, Drawable>()
 
     private var selectedAddress = ""
+    private var resolvingAddress = false
     private var reverseJob: Job? = null
     private var searchJob: Job? = null
 
@@ -635,6 +636,7 @@ class MainActivity : AppCompatActivity() {
         cfg.centerLon = ll.lon
         saveCfg(cfg.mode.usesCenter)
         reverseJob?.cancel()
+        resolvingAddress = false
         if (address != null) {
             selectedAddress = address
             storage.selectedAddress = address
@@ -649,10 +651,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun reverseGeocode(ll: LatLon) {
+        resolvingAddress = true
         reverseJob = lifecycleScope.launch {
             delay(300)
             val a = withContext(Dispatchers.IO) { Geocoding.reverse(applicationContext, ll.lat, ll.lon) }
             if (selected == ll) {
+                resolvingAddress = false
                 selectedAddress = a ?: ""
                 storage.selectedAddress = selectedAddress
                 updateSelectionUi()
@@ -668,7 +672,7 @@ class MainActivity : AppCompatActivity() {
             b.coordsText.text = "Toca el mapa o busca un lugar"
         } else {
             b.addressText.text = selectedAddress.ifBlank {
-                if (reverseJob?.isActive == true) "Buscando dirección…" else "Ubicación personalizada"
+                if (resolvingAddress) "Buscando dirección…" else "Punto sin dirección (coordenadas)"
             }
             b.coordsText.text = Fmt.coords(s.lat, s.lon)
         }
@@ -1562,7 +1566,7 @@ class MainActivity : AppCompatActivity() {
             else -> "${Fmt.speed(s.speedMps)} · ${Fmt.distance(s.distanceM)} recorridos"
         }
         if (running && s.fusedOk == false) sub += " · ⚠ Google Play Services no aceptó la simulación"
-        b.statusSubtitle.text = sub
+        setIfChanged(b.statusSubtitle, sub)
 
         b.btnStartStop.text = if (running) "Detener" else "Iniciar"
         b.btnStartStop.setIconResource(if (running) R.drawable.ic_stop else R.drawable.ic_play)
@@ -1589,6 +1593,10 @@ class MainActivity : AppCompatActivity() {
             if (!running) followSim = false
         }
         map.invalidate()
+    }
+
+    private fun setIfChanged(tv: android.widget.TextView, text: String) {
+        if (tv.text?.toString() != text) tv.text = text
     }
 
     private fun snack(msg: String) {

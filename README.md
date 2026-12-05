@@ -39,4 +39,4 @@ El APK firmado (Release) se compila automáticamente con GitHub Actions en cada 
 
 `./gradlew assembleRelease` (JDK 17, Android SDK 35). El keystore de firma está en `keystore/`; para un repositorio público, muévelo a *secrets* (`GPSULTRA_KEYSTORE`, `GPSULTRA_STORE_PASSWORD`, `GPSULTRA_KEY_ALIAS`, `GPSULTRA_KEY_PASSWORD`).
 
-Mapas: © OpenStreetMap contributors, © CARTO, © Esri, © OpenTopoMap. Búsqueda: Nominatim.
+Mapas: © Esri (Normal, Satélite, Terreno, Híbrido) y © OpenStreetMap contributors. Búsqueda: Nominatim.
