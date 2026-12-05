@@ -122,6 +122,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingStart = false
     private var pendingStartAfterPermission = false
     private var bindingUi = false
+    private var lastUiKey: String? = null
     private var bottomInset = 0
     private val undoStack = ArrayDeque<List<Waypoint>>()
 
@@ -1545,18 +1546,33 @@ class MainActivity : AppCompatActivity() {
         }
 
         val running = s.status != SimulationState.Status.IDLE
-        val dotColor = when (s.status) {
-            SimulationState.Status.IDLE -> R.color.idle
-            SimulationState.Status.RUNNING -> R.color.success
-            SimulationState.Status.PAUSED -> R.color.warning
-            SimulationState.Status.FINISHED -> R.color.primary
-        }
-        b.statusDot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, dotColor))
-        b.statusTitle.text = when (s.status) {
-            SimulationState.Status.IDLE -> "Simulación detenida"
-            SimulationState.Status.RUNNING -> "Simulando · ${s.mode.label}"
-            SimulationState.Status.PAUSED -> "En pausa · ${s.mode.label}"
-            SimulationState.Status.FINISHED -> "Recorrido completado"
+        val uiKey = "${s.status}|${s.mode}"
+        if (uiKey != lastUiKey) {
+            lastUiKey = uiKey
+            val dotColor = when (s.status) {
+                SimulationState.Status.IDLE -> R.color.idle
+                SimulationState.Status.RUNNING -> R.color.success
+                SimulationState.Status.PAUSED -> R.color.warning
+                SimulationState.Status.FINISHED -> R.color.primary
+            }
+            b.statusDot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, dotColor))
+            b.statusTitle.text = when (s.status) {
+                SimulationState.Status.IDLE -> "Simulación detenida"
+                SimulationState.Status.RUNNING -> "Simulando · ${s.mode.label}"
+                SimulationState.Status.PAUSED -> "En pausa · ${s.mode.label}"
+                SimulationState.Status.FINISHED -> "Recorrido completado"
+            }
+            b.btnStartStop.text = if (running) "Detener" else "Iniciar"
+            b.btnStartStop.setIconResource(if (running) R.drawable.ic_stop else R.drawable.ic_play)
+            b.btnStartStop.backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this, if (running) R.color.danger else R.color.primary)
+            )
+            b.btnStartStop.setTextColor(Color.WHITE)
+            b.btnStartStop.iconTint = ColorStateList.valueOf(Color.WHITE)
+            val canPause = running && s.mode != MovementMode.STATIC && s.status != SimulationState.Status.FINISHED
+            b.btnPause.isVisible = canPause
+            b.btnPause.setIconResource(if (s.status == SimulationState.Status.PAUSED) R.drawable.ic_play else R.drawable.ic_pause)
+            b.btnPause.contentDescription = if (s.status == SimulationState.Status.PAUSED) "Reanudar" else "Pausar"
         }
         var sub = when {
             s.status == SimulationState.Status.IDLE -> "Elige un punto y pulsa Iniciar"
@@ -1568,16 +1584,6 @@ class MainActivity : AppCompatActivity() {
         if (running && s.fusedOk == false) sub += " · ⚠ Google Play Services no aceptó la simulación"
         setIfChanged(b.statusSubtitle, sub)
 
-        b.btnStartStop.text = if (running) "Detener" else "Iniciar"
-        b.btnStartStop.setIconResource(if (running) R.drawable.ic_stop else R.drawable.ic_play)
-        b.btnStartStop.backgroundTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(this, if (running) R.color.danger else R.color.primary)
-        )
-        b.btnStartStop.setTextColor(Color.WHITE)
-        b.btnStartStop.iconTint = ColorStateList.valueOf(Color.WHITE)
-        val canPause = running && s.mode != MovementMode.STATIC && s.status != SimulationState.Status.FINISHED
-        b.btnPause.isVisible = canPause
-        b.btnPause.setIconResource(if (s.status == SimulationState.Status.PAUSED) R.drawable.ic_play else R.drawable.ic_pause)
         if (!running) configDirty = false
         updateApplyButton()
 
