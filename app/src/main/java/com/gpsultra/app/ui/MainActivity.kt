@@ -260,7 +260,6 @@ class MainActivity : AppCompatActivity() {
         map.zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
         map.setTilesScaledToDpi(true)
         map.setMinZoomLevel(3.0)
-        map.setMaxZoomLevel(21.0)
         map.setVerticalMapRepetitionEnabled(false)
 
         val cam = storage.loadCamera()
@@ -833,7 +832,7 @@ class MainActivity : AppCompatActivity() {
         }
         updatePanelText()
         refreshOverlays()
-        if (moveCamera) map.controller.animateTo(GeoPoint(ll.lat, ll.lon), max(map.zoomLevelDouble, 16.0), 800L)
+        if (moveCamera) map.controller.animateTo(GeoPoint(ll.lat, ll.lon), max(map.zoomLevelDouble, 16.0).coerceAtMost(map.maxZoomLevel), 800L)
     }
 
     private fun reverseGeocode(ll: LatLon) {
@@ -1490,7 +1489,12 @@ class MainActivity : AppCompatActivity() {
             it.onDetach(map)
         }
         labelOverlays.clear()
-        map.setTileSource(MapStyles.base(style))
+        val src = MapStyles.base(style)
+        map.setTileSource(src)
+        // Each tile service has its own deepest zoom; beyond it the map would stay blank.
+        val maxZoom = src.maximumZoomLevel + 0.9
+        map.setMaxZoomLevel(maxZoom)
+        if (map.zoomLevelDouble > maxZoom) map.controller.setZoom(maxZoom)
         MapStyles.labelSources(style).forEachIndexed { i, src ->
             val ov = MapStyles.labelsOverlay(this, src, map)
             labelOverlays.add(ov)
@@ -1596,7 +1600,7 @@ class MainActivity : AppCompatActivity() {
         deviceOverlay.accuracyM = if (l.hasAccuracy()) l.accuracy else 0f
         if (centerOnNextFix) {
             centerOnNextFix = false
-            map.controller.animateTo(GeoPoint(l.latitude, l.longitude), max(map.zoomLevelDouble, 17.0), 700L)
+            map.controller.animateTo(GeoPoint(l.latitude, l.longitude), max(map.zoomLevelDouble, 16.5).coerceAtMost(map.maxZoomLevel), 700L)
         }
         map.invalidate()
     }
@@ -1605,7 +1609,7 @@ class MainActivity : AppCompatActivity() {
         val st = SimulationState.snapshot
         if (st.status != SimulationState.Status.IDLE && st.hasPosition) {
             followSim = true
-            map.controller.animateTo(GeoPoint(st.lat, st.lon), max(map.zoomLevelDouble, 16.0), 600L)
+            map.controller.animateTo(GeoPoint(st.lat, st.lon), max(map.zoomLevelDouble, 16.0).coerceAtMost(map.maxZoomLevel), 600L)
             snack("Siguiendo la posición simulada")
             return
         }
@@ -1617,7 +1621,7 @@ class MainActivity : AppCompatActivity() {
         startDeviceUpdates()
         val fix = deviceFix
         if (fix != null && System.currentTimeMillis() - fix.time < 60_000) {
-            map.controller.animateTo(GeoPoint(fix.latitude, fix.longitude), max(map.zoomLevelDouble, 17.0), 600L)
+            map.controller.animateTo(GeoPoint(fix.latitude, fix.longitude), max(map.zoomLevelDouble, 16.5).coerceAtMost(map.maxZoomLevel), 600L)
         } else {
             centerOnNextFix = true
             snack("Buscando tu ubicación…")
