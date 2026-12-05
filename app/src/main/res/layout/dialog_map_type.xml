@@ -4,33 +4,34 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingStart="14dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="14dp"
+    android:paddingStart="16dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="16dp"
     android:paddingBottom="28dp">
 
     <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:layout_marginBottom="8dp"
+        style="@style/Value"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="10dp"
         android:text="Tipo de mapa"
-        android:textAppearance="?attr/textAppearanceTitleLarge" />
-
+        android:textSize="13sp" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/optNormal"
-            style="@style/Widget.Material3.CardView.Outlined"
+            android:id="@+id/optDark"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_margin="5dp"
+            android:layout_margin="4dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="16dp">
+            app:cardBackgroundColor="@color/bg"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/line_strong"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -39,32 +40,72 @@
 
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
+                    android:layout_height="60dp"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/preview_dark" />
+
+                <TextView
+                    android:id="@+id/optDarkLabel"
+                    style="@style/Value"
+                    android:layout_width="match_parent"
+                    android:gravity="center"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="Oscuro"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/optNormal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_margin="4dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardBackgroundColor="@color/bg"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/line_strong"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
                     android:src="@drawable/preview_normal" />
 
                 <TextView
                     android:id="@+id/optNormalLabel"
+                    style="@style/Value"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
                     android:gravity="center"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:text="Normal"
-                    android:textAppearance="?attr/textAppearanceLabelLarge" />
+                    android:textSize="10sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/optSatellite"
-            style="@style/Widget.Material3.CardView.Outlined"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_margin="5dp"
+            android:layout_margin="4dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="16dp">
+            app:cardBackgroundColor="@color/bg"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/line_strong"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -73,32 +114,40 @@
 
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
+                    android:layout_height="60dp"
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
                     android:src="@drawable/preview_satellite" />
 
                 <TextView
                     android:id="@+id/optSatelliteLabel"
+                    style="@style/Value"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
                     android:gravity="center"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:text="Satélite"
-                    android:textAppearance="?attr/textAppearanceLabelLarge" />
+                    android:textSize="10sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/optTerrain"
-            style="@style/Widget.Material3.CardView.Outlined"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_margin="5dp"
+            android:layout_margin="4dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="16dp">
+            app:cardBackgroundColor="@color/bg"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/line_strong"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -107,38 +156,35 @@
 
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
+                    android:layout_height="60dp"
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
                     android:src="@drawable/preview_terrain" />
 
                 <TextView
                     android:id="@+id/optTerrainLabel"
+                    style="@style/Value"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
                     android:gravity="center"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:text="Terreno"
-                    android:textAppearance="?attr/textAppearanceLabelLarge" />
+                    android:textSize="10sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/optHybrid"
-            style="@style/Widget.Material3.CardView.Outlined"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_margin="5dp"
+            android:layout_margin="4dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="16dp">
+            app:cardBackgroundColor="@color/bg"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/line_strong"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -147,32 +193,35 @@
 
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
+                    android:layout_height="60dp"
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
                     android:src="@drawable/preview_hybrid" />
 
                 <TextView
                     android:id="@+id/optHybridLabel"
+                    style="@style/Value"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
                     android:gravity="center"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:text="Híbrido"
-                    android:textAppearance="?attr/textAppearanceLabelLarge" />
+                    android:textSize="10sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/optOsm"
-            style="@style/Widget.Material3.CardView.Outlined"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_margin="5dp"
+            android:layout_margin="4dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="16dp">
+            app:cardBackgroundColor="@color/bg"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/line_strong"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -181,35 +230,21 @@
 
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
+                    android:layout_height="60dp"
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
                     android:src="@drawable/preview_osm" />
 
                 <TextView
                     android:id="@+id/optOsmLabel"
+                    style="@style/Value"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
                     android:gravity="center"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
-                    android:text="OpenStreetMap"
-                    android:textAppearance="?attr/textAppearanceLabelLarge" />
+                    android:text="OSM"
+                    android:textSize="10sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_margin="5dp"
-            android:layout_weight="1" />
     </LinearLayout>
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:layout_marginTop="10dp"
-        android:text="Cambiar el mapa no afecta tu ubicación, ruta ni simulación."
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="@color/on_surface_muted" />
 </LinearLayout>

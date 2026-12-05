@@ -39,7 +39,9 @@ dump_ui() {
 tap_text() {
   # Find a node by text/content-desc in a fresh UI dump; if the dump cannot be taken (the UI is
   # busy updating), fall back to the position cached from an earlier dump.
-  local key="$1" alias="${2:-}"
+  local key alias
+  key=$(echo "$1" | tr '[:upper:]' '[:lower:]' | sed 's/Á/á/g;s/É/é/g;s/Í/í/g;s/Ó/ó/g;s/Ú/ú/g')
+  alias=$(echo "${2:-}" | tr '[:upper:]' '[:lower:]')
   X=""; Y=""
   if dump_ui; then
     python3 - "$OUT/ui.xml" "$OUT/positions.txt" <<'PY'
@@ -56,7 +58,7 @@ with open(cache, "a", encoding="utf-8") as f:
         for attr in ("text", "content-desc"):
             v = re.search(attr + r'="([^"]*)"', node)
             if v and v.group(1):
-                f.write(f"{html.unescape(v.group(1))}\t{(x1+x2)//2}\t{(y1+y2)//2}\tFRESH\n")
+                f.write(f"{html.unescape(v.group(1)).lower()}\t{(x1+x2)//2}\t{(y1+y2)//2}\tFRESH\n")
 PY
     read X Y < <(grep -P "^\Q$key\E\t" "$OUT/positions.txt" | grep FRESH | tail -1 | cut -f2,3)
     sed -i 's/\tFRESH$/\tOLD/' "$OUT/positions.txt"
@@ -70,12 +72,13 @@ PY
 
 check() { if ! "$@"; then echo "STEP FAILED: $*" >> "$OUT/steps.txt"; fail=1; else echo "ok: $*" >> "$OUT/steps.txt"; fi; }
 
+adb emu geo fix -89.2182 13.6929 || true
 adb shell am start -W -n $PKG/.ui.MainActivity | tee "$OUT/start.txt"
 sleep 10
 shot 01-launch
 touch "$OUT/positions.txt"
 
-# 1. Select a point and start a static simulation
+# 1. Fixed location
 adb shell input tap $((W / 2)) $((H * 2 / 5))
 sleep 4
 shot 02-selected
@@ -86,66 +89,85 @@ adb shell dumpsys location > "$OUT/dumpsys-static.txt"
 check tap_text "Detener" "Iniciar"
 sleep 3
 
-# 2. Map styles (idle)
-for style in "Terreno" "Híbrido" "Satélite" "Normal"; do
+# 2. Map styles
+check tap_text "Tipo de mapa"
+sleep 2
+shot 04-map-selector
+adb shell input keyevent 4
+sleep 1
+for style in "Satélite" "Híbrido" "Terreno" "Oscuro"; do
   check tap_text "Tipo de mapa"
   sleep 1
-  [ "$style" = "Terreno" ] && shot 04-map-selector
   check tap_text "$style"
   sleep 8
   shot "05-map-$style"
 done
 
-# 3. Random movement inside an area
-expand_sheet
-shot 06-sheet-expanded
-check tap_text "Aleatorio"
+# 3. Random mode: open settings, start
+check tap_text "ALEATORIO"
+sleep 2
+check tap_text "Ajustes"
+sleep 2
+shot 06-settings-random
+check tap_text "Listo"
 sleep 1
-shot 07-random-panel
-collapse_sheet
 check tap_text "Iniciar"
-sleep 30
-shot 08-random-running
+sleep 25
+shot 07-random-running
 adb shell dumpsys location > "$OUT/dumpsys-random.txt"
 adb logcat -d | grep "injected by" | grep -o "spd=[0-9.]*" > "$OUT/speeds-random.txt"
 check tap_text "Detener" "Iniciar"
 sleep 3
 
-# 4. Custom route built by tapping the map
-expand_sheet
-check tap_text "Ruta"
-collapse_sheet
+# 4. Route built by tapping the map
+check tap_text "RUTA"
+sleep 2
 adb shell input tap $((W * 3 / 10)) $((H * 3 / 10))
 sleep 1
 adb shell input tap $((W * 6 / 10)) $((H * 3 / 10))
 sleep 1
 adb shell input tap $((W * 6 / 10)) $((H / 2))
 sleep 2
-shot 09-route-drawn
-expand_sheet
-shot 10-route-panel
-collapse_sheet
+shot 08-route-drawn
+check tap_text "Ajustes"
+sleep 2
+shot 09-settings-route
+check tap_text "Listo"
+sleep 1
 check tap_text "Iniciar"
 sleep 25
-shot 11-route-running
+shot 10-route-running
 adb shell dumpsys location > "$OUT/dumpsys-route.txt"
 adb shell cmd statusbar expand-notifications
 sleep 2
-shot 12-notification
+shot 11-notification
 adb shell cmd statusbar collapse
 sleep 1
+check tap_text "Detener" "Iniciar"
+sleep 3
 
-# 5. Favourites sheet
+# 5. Favourites
+check tap_text "FIJO"
+sleep 1
+check tap_text "Guardar ubicación"
+sleep 2
+shot 12-save-favorite
+adb shell input keyevent 4
+sleep 1
 check tap_text "Ubicaciones guardadas"
 sleep 2
 shot 13-favorites
 adb shell input keyevent 4
 sleep 1
 
-# 6. Stop
-check tap_text "Detener" "Iniciar"
+# 6. Real device location (blue dot)
+adb emu geo fix -89.2182 13.6929 || true
+sleep 2
+check tap_text "Mi ubicación"
+sleep 6
+adb emu geo fix -89.2183 13.6930 || true
 sleep 4
-shot 14-stopped
+shot 14-my-location
 
 adb shell dumpsys activity services $PKG > "$OUT/services.txt"
 adb shell pidof $PKG > "$OUT/pid.txt" || { echo "app process not running" >> "$OUT/steps.txt"; fail=1; }

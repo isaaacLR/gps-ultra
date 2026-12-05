@@ -34,8 +34,8 @@ class Storage(context: Context) {
     }
 
     var mapStyle: MapStyle
-        get() = runCatching { MapStyle.valueOf(sp.getString(KEY_STYLE, MapStyle.NORMAL.name)!!) }
-            .getOrDefault(MapStyle.NORMAL)
+        get() = runCatching { MapStyle.valueOf(sp.getString(KEY_STYLE, MapStyle.DARK.name)!!) }
+            .getOrDefault(MapStyle.DARK)
         set(value) = sp.edit().putString(KEY_STYLE, value.name).apply()
 
     var selectedAddress: String

@@ -26,7 +26,7 @@ El APK firmado (Release) se compila automáticamente con GitHub Actions en cada 
 - **Movimiento realista** (motor propio): aceleración y frenado progresivos, frenado antes de curvas y paradas, variación suave de velocidad, pausas, rumbo y velocidad reportados en cada posición, y ruido GPS sutil opcional.
   - **Estático** · **Aleatorio** dentro de un radio (curvas suaves sin saltos, pausas configurables) · **Ruta personalizada** · **Circular** · **Punto a punto**.
   - Rutas: tocar para añadir puntos, tocar cerca de la línea para insertar intermedios, **dibujar con el dedo**, arrastrar puntos en el mapa, reordenar arrastrando en la lista, pausas por punto, invertir, deshacer, *solo ida*, *ida y vuelta* o *circuito*, repetir indefinidamente. Velocidades predefinidas (caminar, correr, bici, auto) o 1–150 km/h. Recorrido y trayecto realizado visibles en el mapa.
-- **Tipos de mapa**: Normal, Satélite, Terreno, Híbrido y OpenStreetMap, sin perder la ubicación, ruta ni configuración.
+- **Tipos de mapa**: Oscuro (por defecto), Normal, Satélite, Terreno, Híbrido y OpenStreetMap, sin perder la ubicación, ruta ni configuración.
 - **Favoritos**: guardar con nombre, coordenadas y dirección; editar, eliminar, reordenar, ordenar (nombre, recientes, cercanía); accesos rápidos bajo la barra de búsqueda; *Simular* con un toque (mantén presionado un acceso rápido).
 - Toda la configuración se conserva entre sesiones.
 

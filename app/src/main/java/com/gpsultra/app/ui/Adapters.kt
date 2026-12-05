@@ -1,7 +1,6 @@
 package com.gpsultra.app.ui
 
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -69,12 +68,11 @@ class WaypointAdapter(
         val n = list.size
         val p2p = isPointToPoint()
         holder.b.wpIndex.text = (position + 1).toString()
-        holder.b.wpIndex.backgroundTintList = ColorStateList.valueOf(roleColor(position, n))
         holder.b.wpTitle.text = when {
             position == 0 -> if (p2p) "Origen" else "Inicio"
             position == n - 1 -> if (p2p) "Destino final" else "Final"
             p2p -> "Destino ${position}"
-            else -> "Punto intermedio"
+            else -> "Punto ${position + 1}"
         }
         val pause = if (!p2p && w.pauseSec > 0) " · pausa ${Fmt.duration(w.pauseSec.toDouble())}" else ""
         holder.b.wpSubtitle.text = Fmt.coords(w.lat, w.lon) + pause
@@ -88,9 +86,9 @@ class WaypointAdapter(
     }
 
     companion object {
-        const val COLOR_START = 0xFF16A34A.toInt()
-        const val COLOR_END = 0xFFDC2626.toInt()
-        const val COLOR_MID = 0xFF2563EB.toInt()
+        const val COLOR_START = 0xFFFFFFFF.toInt()
+        const val COLOR_END = 0xFF000000.toInt()
+        const val COLOR_MID = 0xFF2A2A2A.toInt()
 
         fun roleColor(i: Int, n: Int) = when {
             i == 0 -> COLOR_START

@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- orbit ring -->
-    <path android:strokeColor="#66FFFFFF" android:strokeWidth="3"
-        android:pathData="M54,74m-22,0a22,7 0,1 0,44 0a22,7 0,1 0,-44 0"/>
-    <!-- pin -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M54,26c-10.5,0 -19,8.5 -19,19c0,14.2 19,33 19,33s19,-18.8 19,-33c0,-10.5 -8.5,-19 -19,-19z"/>
-    <path android:fillColor="#1D4ED8"
-        android:pathData="M54,45m-7.5,0a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0"/>
-    <path android:fillColor="#5EEAD4"
-        android:pathData="M54,45m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0"/>
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="-2.5">
+        <path android:fillColor="#FFFFFF" android:pathData="M27,35h7.5v29.5h15v7.5h-22.5z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M56,35h7.5v37h-7.5zM63.5,35h8.5c6.9,0 11.5,4.6 11.5,10.8s-4.6,10.8 -11.5,10.8h-8.5v-7h8c2.8,0 4.4,-1.6 4.4,-3.8s-1.6,-3.8 -4.4,-3.8h-8zM69,56.6h8l9,15.4h-8.6z"/>
+    </group>
+    <path android:fillColor="#FFFFFF" android:pathData="M30,77h48v1.6h-48z"/>
 </vector>

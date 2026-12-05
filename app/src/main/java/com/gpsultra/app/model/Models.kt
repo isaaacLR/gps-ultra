@@ -4,11 +4,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class MovementMode(val label: String) {
-    STATIC("Estático"),
+    STATIC("Fijo"),
     RANDOM("Aleatorio"),
-    ROUTE("Ruta personalizada"),
-    CIRCULAR("Circular"),
-    POINT_TO_POINT("Punto a punto");
+    ROUTE("Ruta"),
+    CIRCULAR("Círculo"),
+    POINT_TO_POINT("Destinos");
 
     val usesCenter: Boolean get() = this == STATIC || this == RANDOM || this == CIRCULAR
     val usesWaypoints: Boolean get() = this == ROUTE || this == POINT_TO_POINT
@@ -17,6 +17,7 @@ enum class MovementMode(val label: String) {
 enum class RouteLoop { ONE_WAY, ROUND_TRIP, LOOP }
 
 enum class MapStyle(val label: String) {
+    DARK("Oscuro"),
     NORMAL("Normal"),
     SATELLITE("Satélite"),
     TERRAIN("Terreno"),

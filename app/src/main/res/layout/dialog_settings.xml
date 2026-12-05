@@ -1,0 +1,563 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="28dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/settingsTitle"
+            style="@style/Value"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDone"
+            style="@style/Btn.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:text="Listo" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/settingsHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/muted"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:id="@+id/speedSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Movimiento" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Velocidad" />
+
+            <TextView
+                android:id="@+id/speedValue"
+                style="@style/Value" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/speedPresets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:selectionRequired="false"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/presetWalk"
+                style="@style/Btn.Seg"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="Caminar" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/presetRun"
+                style="@style/Btn.Seg"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="Correr" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/presetBike"
+                style="@style/Btn.Seg"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="Bici" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/presetCar"
+                style="@style/Btn.Seg"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="Auto" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <com.google.android.material.slider.Slider
+            android:id="@+id/speedSlider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="1"
+            android:valueFrom="1"
+            android:valueTo="150"
+            app:labelBehavior="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/areaSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Área" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Radio" />
+
+            <TextView
+                android:id="@+id/radiusValue"
+                style="@style/Value" />
+        </LinearLayout>
+        <com.google.android.material.slider.Slider
+            android:id="@+id/radiusSlider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="1"
+            android:valueFrom="0"
+            android:valueTo="100"
+            app:labelBehavior="gone" />
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchClockwise"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Sentido horario"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/routeSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Ruta" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Puntos" />
+
+            <TextView
+                android:id="@+id/pointsValue"
+                style="@style/Value" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDraw"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="Dibujar"
+                app:icon="@drawable/ic_draw"
+                app:iconSize="16dp"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUndo"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="Deshacer"
+                app:icon="@drawable/ic_undo"
+                app:iconSize="16dp"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReverse"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="Invertir"
+                app:icon="@drawable/ic_swap"
+                app:iconSize="16dp"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnClearPts"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="Borrar"
+                app:icon="@drawable/ic_delete"
+                app:iconSize="16dp"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/waypointEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Toca el mapa para añadir puntos o usa Dibujar."
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/waypointList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:nestedScrollingEnabled="false" />
+
+        <TextView
+            style="@style/Label"
+            android:layout_marginTop="16dp"
+            android:text="Recorrido" />
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/loopToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOneWay"
+                style="@style/Btn.Seg"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="Ida" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRoundTrip"
+                style="@style/Btn.Seg"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="Ida y vuelta" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLoop"
+                style="@style/Btn.Seg"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="Circuito" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchRepeat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Repetir sin fin"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/p2pPausePanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Pausa en destinos" />
+
+            <TextView
+                android:id="@+id/p2pPauseValue"
+                style="@style/Value" />
+        </LinearLayout>
+        <com.google.android.material.slider.Slider
+            android:id="@+id/p2pPauseSlider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="5"
+            android:valueFrom="0"
+            android:valueTo="600"
+            app:labelBehavior="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/advancedSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Avanzado" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Variación de ritmo" />
+
+            <TextView
+                android:id="@+id/variationValue"
+                style="@style/Value" />
+        </LinearLayout>
+        <com.google.android.material.slider.Slider
+            android:id="@+id/advVariation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="5"
+            android:valueFrom="0"
+            android:valueTo="50"
+            app:labelBehavior="gone" />
+
+        <LinearLayout
+            android:id="@+id/randomPausePanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Prob. de pausa" />
+
+            <TextView
+                android:id="@+id/pauseProbValue"
+                style="@style/Value" />
+        </LinearLayout>
+        <com.google.android.material.slider.Slider
+            android:id="@+id/advPauseProb"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="5"
+            android:valueFrom="0"
+            android:valueTo="100"
+            app:labelBehavior="gone" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Duración de pausas" />
+
+            <TextView
+                android:id="@+id/pauseRangeValue"
+                style="@style/Value" />
+        </LinearLayout>
+        <com.google.android.material.slider.RangeSlider
+            android:id="@+id/advPauseRange"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="5"
+            android:valueFrom="0"
+            android:valueTo="600"
+            app:labelBehavior="gone" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Actualización" />
+
+            <TextView
+                android:id="@+id/intervalValue"
+                style="@style/Value" />
+        </LinearLayout>
+        <com.google.android.material.slider.Slider
+            android:id="@+id/advInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="250"
+            android:valueFrom="250"
+            android:valueTo="5000"
+            app:labelBehavior="gone" />
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/advNoise"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Ruido GPS natural (±1 m)"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResetAdvanced"
+            style="@style/Btn.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-12dp"
+            android:text="Restablecer" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/locationSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Ubicación" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditCoords"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="Coordenadas"
+                app:icon="@drawable/ic_edit_location"
+                app:iconSize="16dp"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCopy"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="Copiar"
+                app:icon="@drawable/ic_copy"
+                app:iconSize="16dp"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Mapas © Esri · © OpenStreetMap · Búsqueda: Nominatim"
+            android:textColor="@color/faint"
+            android:textSize="10sp" />
+    </LinearLayout>
+</LinearLayout>
+</androidx.core.widget.NestedScrollView>

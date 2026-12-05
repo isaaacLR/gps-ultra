@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -17,17 +16,21 @@ import android.graphics.PointF
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.location.LocationManager
+import android.location.Location
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.provider.Settings
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -42,21 +45,27 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.Snackbar
 import com.gpsultra.app.R
 import com.gpsultra.app.data.Storage
 import com.gpsultra.app.databinding.ActivityMainBinding
-import com.gpsultra.app.databinding.DialogAdvancedBinding
 import com.gpsultra.app.databinding.DialogCoordsBinding
 import com.gpsultra.app.databinding.DialogFavoriteBinding
 import com.gpsultra.app.databinding.DialogFavoritesBinding
 import com.gpsultra.app.databinding.DialogMapTypeBinding
+import com.gpsultra.app.databinding.DialogSettingsBinding
 import com.gpsultra.app.databinding.DialogWaypointBinding
 import com.gpsultra.app.geo.Geocoding
 import com.gpsultra.app.model.Favorite
@@ -84,6 +93,7 @@ import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.TilesOverlay
 import java.util.Collections
+import java.util.Locale
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
@@ -96,15 +106,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var storage: Storage
     private lateinit var cfg: SimConfig
     private lateinit var map: MapView
-    private lateinit var sheetBehavior: BottomSheetBehavior<View>
 
-    private var mapStyle = MapStyle.NORMAL
+    private var mapStyle = MapStyle.DARK
     private val labelOverlays = mutableListOf<TilesOverlay>()
     private lateinit var eventsOverlay: MapEventsOverlay
     private lateinit var areaOverlay: CircleOverlay
     private lateinit var planOverlay: PathOverlay
     private lateinit var trailOverlay: PathOverlay
     private lateinit var simOverlay: SimPositionOverlay
+    private lateinit var deviceOverlay: SimPositionOverlay
     private lateinit var drawOverlay: DrawOverlay
     private var selectedMarker: Marker? = null
     private val waypointMarkers = mutableListOf<Marker>()
@@ -123,13 +133,28 @@ class MainActivity : AppCompatActivity() {
     private var pendingStartAfterPermission = false
     private var bindingUi = false
     private var lastUiKey: String? = null
-    private var bottomInset = 0
+    private var fusedWarned = false
     private val undoStack = ArrayDeque<List<Waypoint>>()
 
-    private lateinit var wpAdapter: WaypointAdapter
-    private lateinit var wpTouchHelper: ItemTouchHelper
+    // Settings sheet (only while open)
+    private var settingsDialog: BottomSheetDialog? = null
+    private var s: DialogSettingsBinding? = null
+    private var wpAdapter: WaypointAdapter? = null
+    private var wpTouchHelper: ItemTouchHelper? = null
+
     private lateinit var searchAdapter: SearchAdapter
     private var favorites = mutableListOf<Favorite>()
+
+    // Real device location (Google-Maps-like blue dot)
+    private var fused: FusedLocationProviderClient? = null
+    private var deviceFix: Location? = null
+    private var centerOnNextFix = false
+    private var deviceUpdatesOn = false
+    private val locationCallback = object : LocationCallback() {
+        override fun onLocationResult(result: LocationResult) {
+            result.lastLocation?.let { onDeviceFix(it) }
+        }
+    }
 
     private val stateListener: (SimulationState.Snapshot) -> Unit = { onSimState(it) }
 
@@ -139,11 +164,12 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             if (hasLocationPermission()) {
+                startDeviceUpdates()
                 if (pendingStartAfterPermission) {
                     pendingStartAfterPermission = false
                     tryStart()
                 } else {
-                    centerOnDevice(quiet = true)
+                    centerOnNextFix = true
                 }
             } else if (pendingStartAfterPermission) {
                 pendingStartAfterPermission = false
@@ -151,41 +177,41 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    // ------------------------------------------------------------------ lifecycle
+    // ================================================================ lifecycle
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         storage = Storage(this)
         cfg = storage.loadConfig()
         favorites = storage.loadFavorites()
         mapStyle = storage.mapStyle
         selectedAddress = storage.selectedAddress
-
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !night
-            isAppearanceLightNavigationBars = !night
-        }
+        fused = runCatching { LocationServices.getFusedLocationProviderClient(this) }.getOrNull()
 
         setupMap()
-        setupSheet()
         setupInsets()
+        setupPanel()
         setupSearch()
-        setupFabs()
+        setupMapButtons()
         setupBackHandling()
-        bindConfigToUi()
+        syncModeNav()
+        updateModeUi()
         refreshQuickFavorites()
-        updateSelectionUi()
+        updatePanelText()
         refreshOverlays()
 
         if (!storage.onboarded) {
             storage.onboarded = true
+            centerOnNextFix = true
             if (!hasLocationPermission()) permissionLauncher.launch(permissionsToRequest())
-            else centerOnDevice(quiet = true)
         }
     }
 
@@ -202,6 +228,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         map.onResume()
+        startDeviceUpdates()
         if (pendingStart && MockLocationProvider.isMockAppAllowed(this)) {
             pendingStart = false
             tryStart()
@@ -211,16 +238,18 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         val c = map.mapCenter
         storage.saveCamera(c.latitude, c.longitude, map.zoomLevelDouble)
+        stopDeviceUpdates()
         map.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
+        settingsDialog?.dismiss()
         map.onDetach()
         super.onDestroy()
     }
 
-    // ------------------------------------------------------------------ setup
+    // ================================================================ setup
 
     private fun dp(v: Float) = v * resources.displayMetrics.density
     private fun dpi(v: Float) = dp(v).roundToInt()
@@ -246,25 +275,26 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         eventsOverlay = MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
-                onMapTap(p)
-                return true
+                onMapTap(p); return true
             }
 
             override fun longPressHelper(p: GeoPoint): Boolean {
-                onMapLongPress(p)
-                return true
+                onMapLongPress(p); return true
             }
         })
+        val blue = ContextCompat.getColor(this, R.color.accent)
         areaOverlay = CircleOverlay(density)
-        planOverlay = PathOverlay(Color.rgb(37, 99, 235), 5f * density, dashed = false)
-        trailOverlay = PathOverlay(Color.rgb(14, 159, 142), 4f * density, dashed = true)
-        simOverlay = SimPositionOverlay(density)
-        drawOverlay = DrawOverlay(density) { ev -> handleDrawTouch(ev) }
+        planOverlay = PathOverlay(Color.WHITE, 3.5f * density, dashed = false)
+        trailOverlay = PathOverlay(blue, 3f * density, dashed = true)
+        simOverlay = SimPositionOverlay(density, Color.WHITE, Color.BLACK, Color.argb(60, 255, 255, 255))
+        deviceOverlay = SimPositionOverlay(density, blue, Color.WHITE, Color.argb(50, Color.red(blue), Color.green(blue), Color.blue(blue)))
+        drawOverlay = DrawOverlay(density) { ev -> handleMapTouch(ev) }
 
         map.overlays.add(eventsOverlay)
         map.overlays.add(areaOverlay)
         map.overlays.add(planOverlay)
         map.overlays.add(trailOverlay)
+        map.overlays.add(deviceOverlay)
         map.overlays.add(simOverlay)
         map.overlays.add(drawOverlay)
         applyMapStyle(mapStyle)
@@ -273,24 +303,15 @@ class MainActivity : AppCompatActivity() {
     private fun setupInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            b.topBar.updatePadding(
-                left = bars.left + dpi(12f),
-                top = bars.top + dpi(10f),
-                right = bars.right + dpi(12f)
-            )
-            b.sheetContent.updatePadding(bottom = bars.bottom + dpi(16f))
-            bottomInset = bars.bottom
-            sheetBehavior.peekHeight = dpi(PEEK_DP) + bars.bottom
+            b.topBar.updatePadding(left = bars.left + dpi(12f), top = bars.top + dpi(10f), right = bars.right + dpi(12f))
+            b.panel.updatePadding(bottom = bars.bottom)
             insets
         }
     }
 
-    private fun setupSheet() {
-        sheetBehavior = BottomSheetBehavior.from(b.sheet)
-        sheetBehavior.peekHeight = dpi(PEEK_DP)
-        sheetBehavior.isHideable = false
-        sheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
-
+    private fun setupPanel() {
+        // The bottom navigation handles insets itself by default; the panel already does it.
+        ViewCompat.setOnApplyWindowInsetsListener(b.modeNav) { _, insets -> insets }
         b.btnStartStop.setOnClickListener {
             if (SimulationState.snapshot.status != SimulationState.Status.IDLE) SimulationService.stop(this) else tryStart()
         }
@@ -299,155 +320,24 @@ class MainActivity : AppCompatActivity() {
             else SimulationService.pause(this)
         }
         b.btnApply.setOnClickListener { tryStart() }
-
+        b.btnSettings.setOnClickListener { showSettingsSheet() }
         b.btnSaveFav.setOnClickListener {
-            val s = selected
-            if (s == null) snack("Primero selecciona una ubicación en el mapa") else showFavoriteDialog(null, s, null)
+            val sel = selected
+            if (sel == null) snack("Primero elige un punto en el mapa") else showFavoriteDialog(null, sel, null)
         }
-        b.btnEditCoords.setOnClickListener { showCoordinatesDialog() }
-        b.btnCopy.setOnClickListener {
-            val s = selected ?: return@setOnClickListener snack("No hay ubicación seleccionada")
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("Coordenadas", Fmt.coords(s.lat, s.lon)))
-            snack("Coordenadas copiadas")
-        }
-        b.btnAddToRoute.setOnClickListener {
-            val s = selected ?: return@setOnClickListener snack("Primero selecciona una ubicación")
-            pushUndo()
-            currentPoints().add(Waypoint(s.lat, s.lon, defaultPause()))
-            onPointsChanged()
-            snack("Añadido como punto ${currentPoints().size}")
+        b.coordsText.setOnClickListener { if (!cfg.mode.usesWaypoints) copySelected() }
+        b.addressText.setOnClickListener {
+            if (cfg.mode.usesWaypoints) showSettingsSheet()
+            else selected?.let { map.controller.animateTo(GeoPoint(it.lat, it.lon), max(map.zoomLevelDouble, 15.0), 600L) }
         }
 
-        // Mode
-        b.modeChips.setOnCheckedStateChangeListener { _, ids ->
-            if (bindingUi) return@setOnCheckedStateChangeListener
-            val m = ids.firstOrNull()?.let { modeForChip(it) } ?: return@setOnCheckedStateChangeListener
-            if (m != cfg.mode) {
-                setDrawing(false)
-                cfg.mode = m
-                undoStack.clear()
-                saveCfg(true)
-                updateModeUi()
-                refreshWaypointList()
-                refreshOverlays()
+        b.modeNav.setOnItemSelectedListener { item ->
+            if (!bindingUi) {
+                val m = modeForNav(item.itemId)
+                if (m != null && m != cfg.mode) changeMode(m)
             }
+            true
         }
-
-        // Radius
-        b.radiusSlider.setLabelFormatter { v -> Fmt.radius(sliderToRadius(v)) }
-        b.radiusSlider.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.radiusM = sliderToRadius(value)
-            updateRadiusLabel()
-            saveCfg(true)
-            refreshOverlays()
-        }
-        b.switchClockwise.setOnCheckedChangeListener { _, checked ->
-            if (bindingUi) return@setOnCheckedChangeListener
-            cfg.clockwise = checked
-            saveCfg(true)
-        }
-
-        // Waypoints
-        wpAdapter = WaypointAdapter({ currentPoints() }, { cfg.mode == MovementMode.POINT_TO_POINT },
-            object : WaypointAdapter.Callbacks {
-                override fun onWaypointClick(position: Int) {
-                    val w = currentPoints().getOrNull(position) ?: return
-                    map.controller.animateTo(GeoPoint(w.lat, w.lon))
-                    showWaypointDialog(position)
-                }
-
-                override fun onWaypointDelete(position: Int) {
-                    val list = currentPoints()
-                    if (position !in list.indices) return
-                    pushUndo()
-                    list.removeAt(position)
-                    onPointsChanged()
-                }
-
-                override fun onWaypointStartDrag(holder: RecyclerView.ViewHolder) {
-                    wpTouchHelper.startDrag(holder)
-                }
-            })
-        b.waypointList.layoutManager = LinearLayoutManager(this)
-        b.waypointList.adapter = wpAdapter
-        wpTouchHelper = ItemTouchHelper(reorderCallback(
-            list = { currentPoints() },
-            adapter = { wpAdapter },
-            onStart = { pushUndo() },
-            onDone = { onPointsChanged() }
-        ))
-        wpTouchHelper.attachToRecyclerView(b.waypointList)
-
-        b.btnDraw.setOnClickListener { setDrawing(!drawing) }
-        b.btnUndo.setOnClickListener { undo() }
-        b.btnReverse.setOnClickListener {
-            if (currentPoints().size < 2) return@setOnClickListener
-            pushUndo()
-            currentPoints().reverse()
-            onPointsChanged()
-        }
-        b.btnClearPts.setOnClickListener {
-            if (currentPoints().isEmpty()) return@setOnClickListener
-            MaterialAlertDialogBuilder(this)
-                .setTitle("¿Borrar todos los puntos?")
-                .setMessage("Podrás recuperarlos con Deshacer.")
-                .setPositiveButton("Borrar") { _, _ ->
-                    pushUndo()
-                    currentPoints().clear()
-                    onPointsChanged()
-                }
-                .setNegativeButton("Cancelar", null)
-                .show()
-        }
-        b.loopToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked || bindingUi) return@addOnButtonCheckedListener
-            cfg.routeLoop = when (checkedId) {
-                R.id.btnRoundTrip -> RouteLoop.ROUND_TRIP
-                R.id.btnLoop -> RouteLoop.LOOP
-                else -> RouteLoop.ONE_WAY
-            }
-            b.switchRepeat.isVisible = cfg.routeLoop != RouteLoop.ONE_WAY
-            saveCfg(true)
-            updateWaypointHeader()
-            refreshOverlays()
-        }
-        b.switchRepeat.setOnCheckedChangeListener { _, checked ->
-            if (bindingUi) return@setOnCheckedChangeListener
-            cfg.repeat = checked
-            saveCfg(true)
-        }
-        b.p2pPauseSlider.setLabelFormatter { v -> Fmt.duration(v.toDouble()) }
-        b.p2pPauseSlider.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.p2pPauseSec = value.roundToInt()
-            updateP2pLabel()
-            saveCfg(true)
-        }
-
-        // Speed
-        b.speedChips.setOnCheckedStateChangeListener { _, ids ->
-            if (bindingUi) return@setOnCheckedStateChangeListener
-            val v = ids.firstOrNull()?.let { SPEED_PRESETS[it] } ?: return@setOnCheckedStateChangeListener
-            cfg.speedKmh = v.toDouble()
-            b.speedSlider.setSafe(v.toFloat())
-            updateSpeedLabel()
-            updateWaypointHeader()
-            saveCfg(true)
-        }
-        b.speedSlider.setLabelFormatter { v -> "${v.roundToInt()} km/h" }
-        b.speedSlider.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            cfg.speedKmh = value.toDouble()
-            syncSpeedChips()
-            updateSpeedLabel()
-            updateWaypointHeader()
-            saveCfg(true)
-        }
-
-        b.btnAdvanced.setOnClickListener { showAdvancedDialog() }
-        b.btnHelp.setOnClickListener { showHelpDialog() }
     }
 
     private fun setupSearch() {
@@ -469,13 +359,13 @@ class MainActivity : AppCompatActivity() {
             hideResults()
             hideKeyboard()
         }
-        b.searchGo.setOnClickListener { runSearch() }
     }
 
-    private fun setupFabs() {
+    private fun setupMapButtons() {
         b.fabLayers.setOnClickListener { showMapTypeDialog() }
         b.fabFavorites.setOnClickListener { showFavoritesSheet() }
         b.fabDraw.setOnClickListener { setDrawing(!drawing) }
+        b.fabUndo.setOnClickListener { undo() }
         b.fabMyLocation.setOnClickListener { onMyLocation() }
     }
 
@@ -485,8 +375,6 @@ class MainActivity : AppCompatActivity() {
                 when {
                     drawing -> setDrawing(false)
                     b.searchResults.isVisible -> hideResults()
-                    sheetBehavior.state == BottomSheetBehavior.STATE_EXPANDED ->
-                        sheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
                     else -> {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
@@ -497,93 +385,351 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    // ------------------------------------------------------------------ config <-> UI
+    // ================================================================ modes
 
-    private fun chipForMode(m: MovementMode) = when (m) {
-        MovementMode.STATIC -> R.id.chipStatic
-        MovementMode.RANDOM -> R.id.chipRandom
-        MovementMode.ROUTE -> R.id.chipRoute
-        MovementMode.CIRCULAR -> R.id.chipCircular
-        MovementMode.POINT_TO_POINT -> R.id.chipP2P
+    private fun navForMode(m: MovementMode) = when (m) {
+        MovementMode.STATIC -> R.id.navStatic
+        MovementMode.RANDOM -> R.id.navRandom
+        MovementMode.ROUTE -> R.id.navRoute
+        MovementMode.CIRCULAR -> R.id.navCircle
+        MovementMode.POINT_TO_POINT -> R.id.navP2P
     }
 
-    private fun modeForChip(id: Int): MovementMode? = when (id) {
-        R.id.chipStatic -> MovementMode.STATIC
-        R.id.chipRandom -> MovementMode.RANDOM
-        R.id.chipRoute -> MovementMode.ROUTE
-        R.id.chipCircular -> MovementMode.CIRCULAR
-        R.id.chipP2P -> MovementMode.POINT_TO_POINT
+    private fun modeForNav(id: Int): MovementMode? = when (id) {
+        R.id.navStatic -> MovementMode.STATIC
+        R.id.navRandom -> MovementMode.RANDOM
+        R.id.navRoute -> MovementMode.ROUTE
+        R.id.navCircle -> MovementMode.CIRCULAR
+        R.id.navP2P -> MovementMode.POINT_TO_POINT
         else -> null
     }
 
-    private fun bindConfigToUi() {
+    private fun syncModeNav() {
         bindingUi = true
-        b.modeChips.check(chipForMode(cfg.mode))
-        b.radiusSlider.setSafe(radiusToSlider(cfg.radiusM))
-        b.switchClockwise.isChecked = cfg.clockwise
-        b.loopToggle.check(
+        b.modeNav.selectedItemId = navForMode(cfg.mode)
+        bindingUi = false
+    }
+
+    private fun changeMode(m: MovementMode) {
+        setDrawing(false)
+        cfg.mode = m
+        undoStack.clear()
+        saveCfg(true)
+        lastUiKey = null
+        onSimState(SimulationState.snapshot)
+        updateModeUi()
+        refreshOverlays()
+        snack(modeHint(m))
+    }
+
+    private fun changeModeTo(m: MovementMode) {
+        if (cfg.mode == m) return
+        cfg.mode = m
+        saveCfg(true)
+        syncModeNav()
+        lastUiKey = null
+        onSimState(SimulationState.snapshot)
+        updateModeUi()
+        refreshOverlays()
+    }
+
+    private fun modeHint(m: MovementMode) = when (m) {
+        MovementMode.STATIC -> "Fijo: toca el mapa para elegir el punto"
+        MovementMode.RANDOM -> "Aleatorio: se mueve dentro del radio (⚙ para ajustarlo)"
+        MovementMode.ROUTE -> "Ruta: toca el mapa para añadir puntos o ✎ para dibujar"
+        MovementMode.CIRCULAR -> "Círculo: da vueltas alrededor del punto elegido"
+        MovementMode.POINT_TO_POINT -> "Destinos: toca el mapa para añadir paradas"
+    }
+
+    private fun updateModeUi() {
+        val m = cfg.mode
+        b.fabDraw.isVisible = m.usesWaypoints
+        b.fabUndo.isVisible = m.usesWaypoints
+        b.fabUndo.isEnabled = undoStack.isNotEmpty()
+        b.btnSaveFav.isVisible = !m.usesWaypoints
+        updatePanelText()
+        bindSettings()
+    }
+
+    // ================================================================ config persistence
+
+    private fun saveCfg(affectsSimulation: Boolean) {
+        storage.saveConfig(cfg)
+        if (affectsSimulation && SimulationState.snapshot.status != SimulationState.Status.IDLE) {
+            configDirty = true
+            updateApplyButton()
+        }
+    }
+
+    private fun updateApplyButton() {
+        b.btnApply.isVisible = configDirty && SimulationState.snapshot.status != SimulationState.Status.IDLE
+    }
+
+    // ================================================================ settings sheet (everything in one place)
+
+    private fun showSettingsSheet() {
+        if (settingsDialog?.isShowing == true) return
+        val d = BottomSheetDialog(this)
+        val v = DialogSettingsBinding.inflate(layoutInflater)
+        d.setContentView(v.root)
+        s = v
+        settingsDialog = d
+        d.setOnDismissListener {
+            s = null
+            wpAdapter = null
+            wpTouchHelper = null
+            settingsDialog = null
+        }
+        v.btnDone.setOnClickListener { d.dismiss() }
+
+        // Movement
+        v.speedPresets.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked || bindingUi) return@addOnButtonCheckedListener
+            val kmh = SPEED_PRESETS[id] ?: return@addOnButtonCheckedListener
+            cfg.speedKmh = kmh.toDouble()
+            v.speedSlider.setSafe(kmh.toFloat())
+            onSpeedChanged()
+        }
+        v.speedSlider.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            cfg.speedKmh = value.toDouble()
+            syncSpeedPresets()
+            onSpeedChanged()
+        }
+
+        // Area
+        v.radiusSlider.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            cfg.radiusM = sliderToRadius(value)
+            v.radiusValue.text = Fmt.radius(cfg.radiusM)
+            saveCfg(true)
+            updatePanelText()
+            refreshOverlays()
+        }
+        v.switchClockwise.setOnCheckedChangeListener { _, checked ->
+            if (bindingUi) return@setOnCheckedChangeListener
+            cfg.clockwise = checked
+            saveCfg(true)
+            refreshOverlays()
+        }
+
+        // Route
+        val adapter = WaypointAdapter({ currentPoints() }, { cfg.mode == MovementMode.POINT_TO_POINT },
+            object : WaypointAdapter.Callbacks {
+                override fun onWaypointClick(position: Int) {
+                    val w = currentPoints().getOrNull(position) ?: return
+                    map.controller.animateTo(GeoPoint(w.lat, w.lon))
+                    showWaypointDialog(position)
+                }
+
+                override fun onWaypointDelete(position: Int) {
+                    val list = currentPoints()
+                    if (position !in list.indices) return
+                    pushUndo()
+                    list.removeAt(position)
+                    onPointsChanged()
+                }
+
+                override fun onWaypointStartDrag(holder: RecyclerView.ViewHolder) {
+                    wpTouchHelper?.startDrag(holder)
+                }
+            })
+        wpAdapter = adapter
+        v.waypointList.layoutManager = LinearLayoutManager(this)
+        v.waypointList.adapter = adapter
+        val helper = ItemTouchHelper(reorderCallback(
+            list = { currentPoints() },
+            adapter = { adapter },
+            onStart = { pushUndo() },
+            onDone = { onPointsChanged() }
+        ))
+        helper.attachToRecyclerView(v.waypointList)
+        wpTouchHelper = helper
+
+        v.btnDraw.setOnClickListener {
+            d.dismiss()
+            setDrawing(true)
+        }
+        v.btnUndo.setOnClickListener { undo() }
+        v.btnReverse.setOnClickListener {
+            if (currentPoints().size < 2) return@setOnClickListener
+            pushUndo()
+            currentPoints().reverse()
+            onPointsChanged()
+        }
+        v.btnClearPts.setOnClickListener {
+            if (currentPoints().isEmpty()) return@setOnClickListener
+            pushUndo()
+            currentPoints().clear()
+            onPointsChanged()
+            snack("Puntos borrados · puedes deshacer")
+        }
+        v.loopToggle.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked || bindingUi) return@addOnButtonCheckedListener
+            cfg.routeLoop = when (id) {
+                R.id.btnRoundTrip -> RouteLoop.ROUND_TRIP
+                R.id.btnLoop -> RouteLoop.LOOP
+                else -> RouteLoop.ONE_WAY
+            }
+            v.switchRepeat.isVisible = cfg.routeLoop != RouteLoop.ONE_WAY
+            saveCfg(true)
+            refreshOverlays()
+            updatePanelText()
+            updatePointsValue()
+        }
+        v.switchRepeat.setOnCheckedChangeListener { _, checked ->
+            if (bindingUi) return@setOnCheckedChangeListener
+            cfg.repeat = checked
+            saveCfg(true)
+        }
+        v.p2pPauseSlider.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            cfg.p2pPauseSec = value.roundToInt()
+            v.p2pPauseValue.text = Fmt.duration(cfg.p2pPauseSec.toDouble())
+            saveCfg(true)
+        }
+
+        // Advanced
+        v.advVariation.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            cfg.speedVariation = value / 100.0
+            v.variationValue.text = "±${value.roundToInt()} %"
+            saveCfg(true)
+        }
+        v.advPauseProb.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            cfg.pauseProbability = value / 100.0
+            v.pauseProbValue.text = "${value.roundToInt()} %"
+            saveCfg(true)
+        }
+        v.advPauseRange.addOnChangeListener { slider, _, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            val vals = slider.values
+            if (vals.size >= 2) {
+                cfg.pauseMinSec = vals[0].roundToInt()
+                cfg.pauseMaxSec = vals[1].roundToInt()
+            }
+            v.pauseRangeValue.text = pauseRangeText()
+            saveCfg(true)
+        }
+        v.advInterval.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            cfg.updateIntervalMs = value.roundToInt()
+            v.intervalValue.text = intervalText()
+            saveCfg(true)
+        }
+        v.advNoise.setOnCheckedChangeListener { _, checked ->
+            if (bindingUi) return@setOnCheckedChangeListener
+            cfg.gpsNoise = checked
+            saveCfg(true)
+        }
+        v.btnResetAdvanced.setOnClickListener {
+            val def = SimConfig()
+            cfg.speedVariation = def.speedVariation
+            cfg.pauseProbability = def.pauseProbability
+            cfg.pauseMinSec = def.pauseMinSec
+            cfg.pauseMaxSec = def.pauseMaxSec
+            cfg.updateIntervalMs = def.updateIntervalMs
+            cfg.gpsNoise = def.gpsNoise
+            saveCfg(true)
+            bindSettings()
+        }
+
+        // Location
+        v.btnEditCoords.setOnClickListener { showCoordinatesDialog() }
+        v.btnCopy.setOnClickListener { copySelected() }
+
+        bindSettings()
+        d.behavior.skipCollapsed = true
+        d.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        d.show()
+    }
+
+    /** Pushes the current config into the open settings sheet (no-op when it is closed). */
+    @SuppressLint("NotifyDataSetChanged")
+    private fun bindSettings() {
+        val v = s ?: return
+        val m = cfg.mode
+        bindingUi = true
+        v.settingsTitle.text = "Ajustes · ${m.label}"
+        v.settingsHint.text = when (m) {
+            MovementMode.STATIC -> "Ubicación fija. Elige el punto en el mapa."
+            MovementMode.RANDOM -> "Paseo natural dentro del radio, con curvas y pausas."
+            MovementMode.ROUTE -> "Toca el mapa para añadir puntos; cerca de la línea inserta uno intermedio. Mantén pulsado un punto para moverlo."
+            MovementMode.CIRCULAR -> "Vueltas alrededor del punto elegido."
+            MovementMode.POINT_TO_POINT -> "Línea recta entre destinos, con parada en cada uno."
+        }
+        v.speedSection.isVisible = m != MovementMode.STATIC
+        v.areaSection.isVisible = m == MovementMode.RANDOM || m == MovementMode.CIRCULAR
+        v.switchClockwise.isVisible = m == MovementMode.CIRCULAR
+        v.routeSection.isVisible = m.usesWaypoints
+        v.p2pPausePanel.isVisible = m == MovementMode.POINT_TO_POINT
+        v.randomPausePanel.isVisible = m == MovementMode.RANDOM
+
+        v.speedSlider.setSafe(cfg.speedKmh.toFloat())
+        v.speedValue.text = speedText()
+        v.radiusSlider.setSafe(radiusToSlider(cfg.radiusM))
+        v.radiusValue.text = Fmt.radius(cfg.radiusM)
+        v.switchClockwise.isChecked = cfg.clockwise
+        v.loopToggle.check(
             when (cfg.routeLoop) {
                 RouteLoop.ONE_WAY -> R.id.btnOneWay
                 RouteLoop.ROUND_TRIP -> R.id.btnRoundTrip
                 RouteLoop.LOOP -> R.id.btnLoop
             }
         )
-        b.switchRepeat.isChecked = cfg.repeat
-        b.switchRepeat.isVisible = cfg.routeLoop != RouteLoop.ONE_WAY
-        b.p2pPauseSlider.setSafe(cfg.p2pPauseSec.toFloat())
-        b.speedSlider.setSafe(cfg.speedKmh.toFloat())
-        syncSpeedChips()
+        v.switchRepeat.isChecked = cfg.repeat
+        v.switchRepeat.isVisible = cfg.routeLoop != RouteLoop.ONE_WAY
+        v.p2pPauseSlider.setSafe(cfg.p2pPauseSec.toFloat())
+        v.p2pPauseValue.text = Fmt.duration(cfg.p2pPauseSec.toDouble())
+
+        v.advVariation.setSafe((cfg.speedVariation * 100).toFloat())
+        v.variationValue.text = "±${(cfg.speedVariation * 100).roundToInt()} %"
+        v.advPauseProb.setSafe((cfg.pauseProbability * 100).toFloat())
+        v.pauseProbValue.text = "${(cfg.pauseProbability * 100).roundToInt()} %"
+        val r = v.advPauseRange
+        val lo = stepped(r.valueFrom, r.valueTo, r.stepSize, minOf(cfg.pauseMinSec, cfg.pauseMaxSec).toFloat())
+        val hi = stepped(r.valueFrom, r.valueTo, r.stepSize, maxOf(cfg.pauseMinSec, cfg.pauseMaxSec).toFloat())
+        r.values = listOf(lo, hi)
+        v.pauseRangeValue.text = pauseRangeText()
+        v.advInterval.setSafe(cfg.updateIntervalMs.toFloat())
+        v.intervalValue.text = intervalText()
+        v.advNoise.isChecked = cfg.gpsNoise
         bindingUi = false
-        updateRadiusLabel()
-        updateP2pLabel()
-        updateSpeedLabel()
-        updateModeUi()
-        refreshWaypointList()
+        syncSpeedPresets()
+
+        wpAdapter?.notifyDataSetChanged()
+        v.waypointEmpty.isVisible = currentPoints().isEmpty()
+        v.btnUndo.isEnabled = undoStack.isNotEmpty()
+        updatePointsValue()
     }
 
-    private fun updateModeUi() {
-        val m = cfg.mode
-        b.radiusPanel.isVisible = m == MovementMode.RANDOM || m == MovementMode.CIRCULAR
-        b.switchClockwise.isVisible = m == MovementMode.CIRCULAR
-        b.waypointPanel.isVisible = m.usesWaypoints
-        b.p2pPausePanel.isVisible = m == MovementMode.POINT_TO_POINT
-        b.speedPanel.isVisible = m != MovementMode.STATIC
-        b.btnAddToRoute.isVisible = m.usesWaypoints
-        b.fabDraw.isVisible = m.usesWaypoints
-        b.modeHint.text = when (m) {
-            MovementMode.STATIC -> "Permanece fijo en la ubicación seleccionada. Toca el mapa para elegir otro punto."
-            MovementMode.RANDOM -> "Se desplaza de forma natural dentro del radio: curvas suaves, cambios de ritmo y pausas ocasionales. El centro es la ubicación seleccionada."
-            MovementMode.ROUTE -> "Toca el mapa para añadir puntos (toca cerca de la línea para insertar uno intermedio) o pulsa Dibujar. Mantén presionado un punto para moverlo. Mantén presionado el mapa para seleccionar una ubicación."
-            MovementMode.CIRCULAR -> "Recorre un circuito circular alrededor de la ubicación seleccionada."
-            MovementMode.POINT_TO_POINT -> "Toca el mapa para añadir destinos. Se desplaza en línea recta de uno a otro y se detiene en cada destino."
-        }
+    private fun onSpeedChanged() {
+        s?.speedValue?.text = speedText()
+        saveCfg(true)
+        updatePanelText()
+        updatePointsValue()
     }
 
-    private fun updateRadiusLabel() {
-        b.radiusLabel.text = "Radio: ${Fmt.radius(cfg.radiusM)}"
-    }
+    private fun speedText() = "${cfg.speedKmh.roundToInt()} km/h"
 
-    private fun updateP2pLabel() {
-        b.p2pPauseLabel.text = "Pausa en cada destino: ${Fmt.duration(cfg.p2pPauseSec.toDouble())}"
-    }
+    private fun pauseRangeText() =
+        "${Fmt.duration(cfg.pauseMinSec.toDouble())} – ${Fmt.duration(cfg.pauseMaxSec.toDouble())}"
 
-    private fun updateSpeedLabel() {
-        val kmh = cfg.speedKmh.roundToInt()
-        val kind = when {
-            kmh <= 6 -> "caminando"
-            kmh <= 12 -> "corriendo"
-            kmh <= 25 -> "en bicicleta"
-            else -> "en vehículo"
-        }
-        b.speedLabel.text = "Velocidad: $kmh km/h ($kind)"
-    }
+    private fun intervalText() = String.format(Locale.US, "%.2f s", cfg.updateIntervalMs / 1000.0)
 
-    private fun syncSpeedChips() {
+    private fun syncSpeedPresets() {
+        val v = s ?: return
         val was = bindingUi
         bindingUi = true
         val id = SPEED_PRESETS.entries.firstOrNull { it.value == cfg.speedKmh.roundToInt() }?.key
-        if (id != null) b.speedChips.check(id) else b.speedChips.clearCheck()
+        if (id != null) v.speedPresets.check(id) else v.speedPresets.clearChecked()
         bindingUi = was
+    }
+
+    private fun updatePointsValue() {
+        val v = s ?: return
+        v.pointsValue.text = routeSummary() ?: "0"
     }
 
     private fun sliderToRadius(v: Float): Double {
@@ -598,24 +744,60 @@ class MainActivity : AppCompatActivity() {
     private fun radiusToSlider(r: Double): Float =
         (100.0 * ln(r.coerceIn(20.0, 20000.0) / 20.0) / ln(1000.0)).toFloat()
 
-    private fun Slider.setSafe(v: Float) {
-        val stepped = if (stepSize > 0f) ((v - valueFrom) / stepSize).roundToInt() * stepSize + valueFrom else v
-        value = stepped.coerceIn(valueFrom, valueTo)
+    private fun stepped(from: Float, to: Float, step: Float, v: Float): Float {
+        val x = if (step > 0f) ((v - from) / step).roundToInt() * step + from else v
+        return x.coerceIn(from, to)
     }
 
-    private fun saveCfg(affectsSimulation: Boolean) {
-        storage.saveConfig(cfg)
-        if (affectsSimulation && SimulationState.snapshot.status != SimulationState.Status.IDLE) {
-            configDirty = true
-            updateApplyButton()
+    private fun Slider.setSafe(v: Float) {
+        value = stepped(valueFrom, valueTo, stepSize, v)
+    }
+
+    // ================================================================ panel text
+
+    private fun routeSummary(): String? {
+        val pts = currentPoints().map { it.toLatLon() }
+        if (pts.isEmpty()) return null
+        var len = GeoMath.pathLength(pts)
+        when (cfg.routeLoop) {
+            RouteLoop.ROUND_TRIP -> len *= 2
+            RouteLoop.LOOP -> if (pts.size > 2) len += GeoMath.distance(pts.last(), pts.first())
+            RouteLoop.ONE_WAY -> Unit
+        }
+        val secs = len / (cfg.speedKmh / 3.6).coerceAtLeast(0.1)
+        return "${pts.size} · ${Fmt.distance(len)} · ${Fmt.duration(secs)}"
+    }
+
+    /** The two panel lines adapt to the mode: in route modes they summarise the route. */
+    private fun updatePanelText() {
+        if (cfg.mode.usesWaypoints) {
+            val pts = currentPoints()
+            val noun = if (cfg.mode == MovementMode.POINT_TO_POINT) "destinos" else "puntos"
+            if (pts.isEmpty()) {
+                b.addressText.text = "Toca el mapa para añadir $noun"
+                b.coordsText.text = "Mínimo 2 · ✎ para dibujar a mano"
+            } else {
+                b.addressText.text = "${pts.size} $noun en la ruta"
+                b.coordsText.text = (routeSummary()?.substringAfter(" · ") ?: "") + " · " + speedText()
+            }
+            return
+        }
+        val sel = selected
+        if (sel == null) {
+            b.addressText.text = "Toca el mapa para elegir un punto"
+            b.coordsText.text = "o busca un lugar arriba"
+        } else {
+            b.addressText.text = selectedAddress.ifBlank { if (resolvingAddress) "Buscando dirección…" else "Punto personalizado" }
+            val extra = when (cfg.mode) {
+                MovementMode.RANDOM -> " · r ${Fmt.radius(cfg.radiusM)}"
+                MovementMode.CIRCULAR -> " · r ${Fmt.radius(cfg.radiusM)} · ${speedText()}"
+                else -> ""
+            }
+            b.coordsText.text = Fmt.coords(sel.lat, sel.lon) + extra
         }
     }
 
-    private fun updateApplyButton() {
-        b.btnApply.isVisible = configDirty && SimulationState.snapshot.status != SimulationState.Status.IDLE
-    }
-
-    // ------------------------------------------------------------------ map interaction
+    // ================================================================ map interaction
 
     private fun onMapTap(p: GeoPoint) {
         hideKeyboard()
@@ -627,8 +809,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onMapLongPress(p: GeoPoint) {
+        if (cfg.mode.usesWaypoints) {
+            addOrInsertWaypoint(p)
+            return
+        }
         selectLocation(LatLon(p.latitude, p.longitude), moveCamera = false, address = null)
-        if (cfg.mode.usesWaypoints) snack("Ubicación seleccionada. Usa \"Añadir a ruta\" para incluirla.")
     }
 
     private fun selectLocation(ll: LatLon, moveCamera: Boolean, address: String?) {
@@ -646,7 +831,7 @@ class MainActivity : AppCompatActivity() {
             storage.selectedAddress = ""
             reverseGeocode(ll)
         }
-        updateSelectionUi()
+        updatePanelText()
         refreshOverlays()
         if (moveCamera) map.controller.animateTo(GeoPoint(ll.lat, ll.lon), max(map.zoomLevelDouble, 16.0), 800L)
     }
@@ -660,34 +845,25 @@ class MainActivity : AppCompatActivity() {
                 resolvingAddress = false
                 selectedAddress = a ?: ""
                 storage.selectedAddress = selectedAddress
-                updateSelectionUi()
+                updatePanelText()
             }
         }
-        updateSelectionUi()
     }
 
-    private fun updateSelectionUi() {
-        val s = selected
-        if (s == null) {
-            b.addressText.text = "Ninguna ubicación seleccionada"
-            b.coordsText.text = "Toca el mapa o busca un lugar"
-        } else {
-            b.addressText.text = selectedAddress.ifBlank {
-                if (resolvingAddress) "Buscando dirección…" else "Punto sin dirección (coordenadas)"
-            }
-            b.coordsText.text = Fmt.coords(s.lat, s.lon)
-        }
+    private fun copySelected() {
+        val sel = selected ?: return snack("No hay un punto elegido")
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Coordenadas", Fmt.coords(sel.lat, sel.lon)))
+        snack("Coordenadas copiadas")
     }
 
     private fun currentPoints(): MutableList<Waypoint> = cfg.pointsFor(cfg.mode)
-
-    private fun defaultPause() = 0
 
     private fun addOrInsertWaypoint(p: GeoPoint) {
         val list = currentPoints()
         val idx = findInsertIndex(p)
         pushUndo()
-        val w = Waypoint(p.latitude, p.longitude, defaultPause())
+        val w = Waypoint(p.latitude, p.longitude, 0)
         if (idx >= 0) list.add(idx, w) else list.add(w)
         onPointsChanged()
     }
@@ -722,11 +898,12 @@ class MainActivity : AppCompatActivity() {
     private fun pushUndo() {
         undoStack.addLast(currentPoints().map { it.copy() })
         while (undoStack.size > 60) undoStack.removeFirst()
-        b.btnUndo.isEnabled = true
+        b.fabUndo.isEnabled = true
+        s?.btnUndo?.isEnabled = true
     }
 
     private fun undo() {
-        val prev = undoStack.removeLastOrNull() ?: return
+        val prev = undoStack.removeLastOrNull() ?: return snack("Nada que deshacer")
         val list = currentPoints()
         list.clear()
         list.addAll(prev)
@@ -735,60 +912,31 @@ class MainActivity : AppCompatActivity() {
 
     private fun onPointsChanged() {
         saveCfg(true)
-        refreshWaypointList()
+        b.fabUndo.isEnabled = undoStack.isNotEmpty()
+        bindSettings()
+        updatePanelText()
         refreshOverlays()
     }
 
-    @SuppressLint("NotifyDataSetChanged")
-    private fun refreshWaypointList() {
-        wpAdapter.notifyDataSetChanged()
-        b.waypointEmpty.isVisible = currentPoints().isEmpty()
-        b.btnUndo.isEnabled = undoStack.isNotEmpty()
-        updateWaypointHeader()
-    }
-
-    private fun updateWaypointHeader() {
-        val pts = currentPoints().map { it.toLatLon() }
-        if (pts.isEmpty()) {
-            b.waypointHeader.text = if (cfg.mode == MovementMode.POINT_TO_POINT) "Destinos" else "Puntos de la ruta"
-            return
-        }
-        var len = GeoMath.pathLength(pts)
-        when (cfg.routeLoop) {
-            RouteLoop.ROUND_TRIP -> len *= 2
-            RouteLoop.LOOP -> if (pts.size > 2) len += GeoMath.distance(pts.last(), pts.first())
-            RouteLoop.ONE_WAY -> Unit
-        }
-        val secs = len / (cfg.speedKmh / 3.6).coerceAtLeast(0.1)
-        val noun = if (cfg.mode == MovementMode.POINT_TO_POINT) "destinos" else "puntos"
-        b.waypointHeader.text = "${pts.size} $noun · ${Fmt.distance(len)} · ≈${Fmt.duration(secs)}"
-    }
-
-    // ------------------------------------------------------------------ drawing
+    // ================================================================ drawing
 
     private fun setDrawing(on: Boolean) {
         if (drawing == on) return
         drawing = on
         strokePx.clear()
         drawOverlay.stroke = emptyList()
-        val tint = if (on) ContextCompat.getColor(this, R.color.primary) else ContextCompat.getColor(this, R.color.surface)
-        b.fabDraw.backgroundTintList = ColorStateList.valueOf(tint)
-        b.fabDraw.imageTintList = ColorStateList.valueOf(if (on) Color.WHITE else ContextCompat.getColor(this, R.color.on_surface_muted))
-        b.btnDraw.text = if (on) "Terminar dibujo" else "Dibujar"
-        if (on) {
-            sheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
-            snack("Modo dibujo: arrastra el dedo sobre el mapa. Pulsa ✎ otra vez para terminar.")
-        }
+        b.fabDraw.backgroundTintList = ColorStateList.valueOf(if (on) Color.WHITE else ContextCompat.getColor(this, R.color.map_btn_bg))
+        b.fabDraw.iconTint = ColorStateList.valueOf(if (on) Color.BLACK else Color.WHITE)
+        if (on) snack("Dibuja con el dedo · pulsa ✎ para terminar")
         map.invalidate()
     }
 
-    private fun handleDrawTouch(ev: MotionEvent): Boolean {
+    private fun handleMapTouch(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-            if (followSim) followSim = false
+            followSim = false
             hideKeyboard()
         }
-        if (!drawing) return false
-        if (ev.pointerCount > 1) return false
+        if (!drawing || ev.pointerCount > 1) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 strokePx.clear()
@@ -820,7 +968,7 @@ class MainActivity : AppCompatActivity() {
             val g = pj.fromPixels(p.x.roundToInt(), p.y.roundToInt())
             val last = list.lastOrNull()
             if (last == null || GeoMath.distance(last.lat, last.lon, g.latitude, g.longitude) > 1.0) {
-                list.add(Waypoint(g.latitude, g.longitude, defaultPause()))
+                list.add(Waypoint(g.latitude, g.longitude, 0))
             }
         }
         onPointsChanged()
@@ -835,33 +983,33 @@ class MainActivity : AppCompatActivity() {
         val stack = ArrayDeque<Pair<Int, Int>>()
         stack.addLast(0 to pts.size - 1)
         while (stack.isNotEmpty()) {
-            val (s, e) = stack.removeLast()
+            val (st, e) = stack.removeLast()
             var maxD = 0f
             var idx = -1
-            for (i in s + 1 until e) {
-                val d = segmentDistance(pts[i].x, pts[i].y, pts[s].x, pts[s].y, pts[e].x, pts[e].y)
+            for (i in st + 1 until e) {
+                val d = segmentDistance(pts[i].x, pts[i].y, pts[st].x, pts[st].y, pts[e].x, pts[e].y)
                 if (d > maxD) {
                     maxD = d; idx = i
                 }
             }
             if (idx >= 0 && maxD > tol) {
                 keep[idx] = true
-                stack.addLast(s to idx)
+                stack.addLast(st to idx)
                 stack.addLast(idx to e)
             }
         }
         return pts.filterIndexed { i, _ -> keep[i] }
     }
 
-    // ------------------------------------------------------------------ overlays
+    // ================================================================ overlays
 
     private fun refreshOverlays() {
-        val s = selected
-        areaOverlay.center = if (cfg.mode == MovementMode.RANDOM) s else null
+        val sel = selected
+        areaOverlay.center = if (cfg.mode == MovementMode.RANDOM) sel else null
         areaOverlay.radiusM = cfg.radiusM
 
         planOverlay.points = when (cfg.mode) {
-            MovementMode.CIRCULAR -> s?.let {
+            MovementMode.CIRCULAR -> sel?.let {
                 val c = EngineFactory.circlePoints(it, cfg.radiusM, cfg.clockwise)
                 c + c.first()
             } ?: emptyList()
@@ -872,7 +1020,7 @@ class MainActivity : AppCompatActivity() {
             else -> emptyList()
         }
 
-        // Rebuild markers keeping the z-order: markers, then simulated position, then draw layer.
+        map.overlays.remove(deviceOverlay)
         map.overlays.remove(simOverlay)
         map.overlays.remove(drawOverlay)
         waypointMarkers.forEach { map.overlays.remove(it) }
@@ -884,11 +1032,12 @@ class MainActivity : AppCompatActivity() {
             list.forEachIndexed { i, w -> waypointMarkers.add(makeWaypointMarker(i, w, list.size)) }
             map.overlays.addAll(waypointMarkers)
         }
-        if (s != null) {
+        if (sel != null && !cfg.mode.usesWaypoints) {
             val m = selectedMarker ?: makeSelectedMarker().also { selectedMarker = it }
-            m.position = GeoPoint(s.lat, s.lon)
+            m.position = GeoPoint(sel.lat, sel.lon)
             map.overlays.add(m)
         }
+        map.overlays.add(deviceOverlay)
         map.overlays.add(simOverlay)
         map.overlays.add(drawOverlay)
         map.invalidate()
@@ -899,10 +1048,7 @@ class MainActivity : AppCompatActivity() {
         m.icon = ContextCompat.getDrawable(this, R.drawable.ic_pin)
         m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
         m.isDraggable = true
-        m.setOnMarkerClickListener { _, _ ->
-            sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
-            true
-        }
+        m.setOnMarkerClickListener { _, _ -> showSettingsSheet(); true }
         m.setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
             override fun onMarkerDrag(marker: Marker) {}
             override fun onMarkerDragStart(marker: Marker) {}
@@ -917,13 +1063,10 @@ class MainActivity : AppCompatActivity() {
     private fun makeWaypointMarker(i: Int, w: Waypoint, n: Int): Marker {
         val m = Marker(map)
         m.position = GeoPoint(w.lat, w.lon)
-        m.icon = numberIcon(i + 1, WaypointAdapter.roleColor(i, n), !cfg.mode.let { it == MovementMode.POINT_TO_POINT } && w.pauseSec > 0)
+        m.icon = numberIcon(i + 1, i == 0, i == n - 1 && n > 1, cfg.mode == MovementMode.ROUTE && w.pauseSec > 0)
         m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
         m.isDraggable = true
-        m.setOnMarkerClickListener { _, _ ->
-            showWaypointDialog(i)
-            true
-        }
+        m.setOnMarkerClickListener { _, _ -> showWaypointDialog(i); true }
         m.setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
             override fun onMarkerDrag(marker: Marker) {}
             override fun onMarkerDragStart(marker: Marker) {
@@ -942,28 +1085,34 @@ class MainActivity : AppCompatActivity() {
         return m
     }
 
-    private fun numberIcon(n: Int, color: Int, hasPause: Boolean): Drawable {
-        val key = "$n-$color-$hasPause"
+    /** Square monochrome waypoint badges: start = white, end = black, middle = dark grey. */
+    private fun numberIcon(n: Int, start: Boolean, end: Boolean, hasPause: Boolean): Drawable {
+        val key = "$n-$start-$end-$hasPause"
         iconCache[key]?.let { return it }
-        val size = dpi(30f)
+        val size = dpi(26f)
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val r = size / 2f
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = Color.WHITE
-        c.drawCircle(r, r, r, paint)
-        paint.color = color
-        c.drawCircle(r, r, r - dp(2.5f), paint)
-        if (hasPause) {
-            paint.color = Color.rgb(245, 158, 11)
-            c.drawCircle(size - dp(5f), dp(5f), dp(4.5f), paint)
+        val fill = when {
+            start -> Color.WHITE
+            end -> Color.BLACK
+            else -> Color.rgb(42, 42, 42)
         }
-        paint.color = Color.WHITE
+        paint.color = if (start) Color.BLACK else Color.WHITE
+        c.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
+        paint.color = fill
+        val bw = dp(1.5f)
+        c.drawRect(bw, bw, size - bw, size - bw, paint)
+        if (hasPause) {
+            paint.color = ContextCompat.getColor(this, R.color.warning)
+            c.drawRect(size - dp(7f), 0f, size.toFloat(), dp(7f), paint)
+        }
+        paint.color = if (start) Color.BLACK else Color.WHITE
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.DEFAULT_BOLD
-        paint.textSize = dp(if (n < 100) 12.5f else 10f)
-        val y = r - (paint.descent() + paint.ascent()) / 2
-        c.drawText(n.toString(), r, y, paint)
+        paint.textSize = dp(if (n < 100) 11.5f else 9f)
+        val y = size / 2f - (paint.descent() + paint.ascent()) / 2
+        c.drawText(n.toString(), size / 2f, y, paint)
         val d = BitmapDrawable(resources, bmp)
         iconCache[key] = d
         return d
@@ -996,15 +1145,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         } else {
-            builder.setMessage(
-                Fmt.coords(w.lat, w.lon) +
-                        "\n\nLa pausa en cada destino se ajusta en el panel. Mantén presionado el punto en el mapa para moverlo."
-            )
+            builder.setMessage(Fmt.coords(w.lat, w.lon) + "\n\nMantén pulsado el punto en el mapa para moverlo.")
         }
         builder.show()
     }
 
-    // ------------------------------------------------------------------ search
+    // ================================================================ search
 
     private fun runSearch() {
         val q = b.searchInput.text?.toString()?.trim().orEmpty()
@@ -1012,6 +1158,7 @@ class MainActivity : AppCompatActivity() {
         hideKeyboard()
         Geocoding.parseCoordinates(q)?.let { ll ->
             hideResults()
+            if (cfg.mode.usesWaypoints) changeModeTo(MovementMode.STATIC)
             selectLocation(ll, moveCamera = true, address = null)
             return
         }
@@ -1022,9 +1169,9 @@ class MainActivity : AppCompatActivity() {
             b.searchProgress.isVisible = false
             val list = result.getOrNull()
             when {
-                list == null -> snack("No se pudo buscar. Revisa tu conexión a internet.")
+                list == null -> snack("Sin conexión para buscar")
                 list.isEmpty() -> {
-                    hideResults(); snack("Sin resultados para \"$q\"")
+                    hideResults(); snack("Sin resultados")
                 }
                 else -> {
                     searchAdapter.submit(list)
@@ -1039,7 +1186,16 @@ class MainActivity : AppCompatActivity() {
         b.searchInput.setText(p.name)
         b.searchInput.clearFocus()
         hideKeyboard()
-        selectLocation(LatLon(p.lat, p.lon), moveCamera = true, address = p.full)
+        if (cfg.mode.usesWaypoints) {
+            // In route modes a search result becomes the next point of the route.
+            pushUndo()
+            currentPoints().add(Waypoint(p.lat, p.lon, 0))
+            onPointsChanged()
+            map.controller.animateTo(GeoPoint(p.lat, p.lon), max(map.zoomLevelDouble, 15.0), 800L)
+            snack("Añadido a la ruta: ${p.name}")
+        } else {
+            selectLocation(LatLon(p.lat, p.lon), moveCamera = true, address = p.full)
+        }
     }
 
     private fun hideResults() {
@@ -1051,42 +1207,46 @@ class MainActivity : AppCompatActivity() {
         imm.hideSoftInputFromWindow(b.searchInput.windowToken, 0)
     }
 
-    // ------------------------------------------------------------------ favourites
+    // ================================================================ favourites
 
     private fun refreshQuickFavorites() {
         val g = b.quickFavGroup
         g.removeAllViews()
-        favorites.take(15).forEach { f ->
-            val c = Chip(this)
-            c.text = f.name
-            c.isCheckable = false
-            c.chipIcon = ContextCompat.getDrawable(this, R.drawable.ic_star)
-            c.chipIconTint = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.star))
-            c.isChipIconVisible = true
-            c.chipBackgroundColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.surface))
-            c.chipStrokeWidth = 0f
-            c.elevation = dp(3f)
-            c.setOnClickListener { openFavorite(f) }
-            c.setOnLongClickListener {
-                simulateFavorite(f); true
-            }
-            g.addView(c)
+        val bg = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.map_btn_bg))
+        val stroke = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.line_strong))
+        favorites.take(15).forEachIndexed { i, f ->
+            val btn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
+            btn.text = f.name.uppercase(Locale.getDefault())
+            btn.isAllCaps = false
+            btn.letterSpacing = 0.1f
+            btn.textSize = 11f
+            btn.setTextColor(Color.WHITE)
+            btn.backgroundTintList = bg
+            btn.strokeColor = stroke
+            btn.cornerRadius = 0
+            btn.insetTop = 0
+            btn.insetBottom = 0
+            btn.minHeight = dpi(34f)
+            btn.minimumHeight = dpi(34f)
+            btn.setPadding(dpi(14f), 0, dpi(14f), 0)
+            btn.gravity = Gravity.CENTER
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpi(34f))
+            if (i > 0) lp.marginStart = dpi(6f)
+            btn.layoutParams = lp
+            btn.setOnClickListener { openFavorite(f) }
+            btn.setOnLongClickListener { simulateFavorite(f); true }
+            g.addView(btn)
         }
         b.quickFavScroll.isVisible = favorites.isNotEmpty()
     }
 
     private fun openFavorite(f: Favorite) {
+        if (cfg.mode.usesWaypoints) changeModeTo(MovementMode.STATIC)
         selectLocation(LatLon(f.lat, f.lon), moveCamera = true, address = f.address.ifBlank { f.name })
     }
 
     private fun simulateFavorite(f: Favorite) {
         openFavorite(f)
-        if (!cfg.mode.usesCenter) {
-            cfg.mode = MovementMode.STATIC
-            saveCfg(true)
-            bindConfigToUi()
-            refreshOverlays()
-        }
         tryStart()
     }
 
@@ -1107,13 +1267,11 @@ class MainActivity : AppCompatActivity() {
 
         adapter = FavoriteAdapter(favorites, object : FavoriteAdapter.Callbacks {
             override fun onOpen(f: Favorite) {
-                dialog.dismiss()
-                openFavorite(f)
+                dialog.dismiss(); openFavorite(f)
             }
 
             override fun onSimulate(f: Favorite) {
-                dialog.dismiss()
-                simulateFavorite(f)
+                dialog.dismiss(); simulateFavorite(f)
             }
 
             override fun onMore(f: Favorite, anchor: View) {
@@ -1164,15 +1322,15 @@ class MainActivity : AppCompatActivity() {
         v.btnFavSort.setOnClickListener { anchor ->
             val pm = PopupMenu(this, anchor)
             pm.menu.add(0, 1, 0, "Nombre (A–Z)")
-            pm.menu.add(0, 2, 1, "Más recientes primero")
-            pm.menu.add(0, 3, 2, "Más cercanas a la selección")
+            pm.menu.add(0, 2, 1, "Recientes")
+            pm.menu.add(0, 3, 2, "Más cercanos")
             pm.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> favorites.sortBy { it.name.lowercase() }
                     2 -> favorites.sortByDescending { it.createdAt }
                     3 -> {
-                        val s = selected ?: LatLon(map.mapCenter.latitude, map.mapCenter.longitude)
-                        favorites.sortBy { GeoMath.distance(s.lat, s.lon, it.lat, it.lon) }
+                        val ref = selected ?: LatLon(map.mapCenter.latitude, map.mapCenter.longitude)
+                        favorites.sortBy { GeoMath.distance(ref.lat, ref.lon, it.lat, it.lon) }
                     }
                 }
                 storage.saveFavorites(favorites)
@@ -1182,9 +1340,9 @@ class MainActivity : AppCompatActivity() {
             pm.show()
         }
         v.btnFavAdd.setOnClickListener {
-            val s = selected
-            if (s == null) snack("Primero selecciona una ubicación en el mapa")
-            else showFavoriteDialog(null, s) { refresh() }
+            val sel = selected
+            if (sel == null) snack("Primero elige un punto en el mapa")
+            else showFavoriteDialog(null, sel) { refresh() }
         }
         refresh()
         dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.6).roundToInt()
@@ -1200,10 +1358,10 @@ class MainActivity : AppCompatActivity() {
         v.favLatInput.setText(Fmt.coord(lat))
         v.favLonInput.setText(Fmt.coord(lon))
         MaterialAlertDialogBuilder(this)
-            .setTitle(if (existing == null) "Guardar ubicación" else "Editar ubicación")
+            .setTitle(if (existing == null) "Guardar lugar" else "Editar lugar")
             .setView(v.root)
             .setPositiveButton("Guardar") { _, _ ->
-                val name = v.favNameInput.text?.toString()?.trim().orEmpty().ifEmpty { "Ubicación guardada" }
+                val name = v.favNameInput.text?.toString()?.trim().orEmpty().ifEmpty { "Lugar guardado" }
                 val la = v.favLatInput.text?.toString()?.replace(',', '.')?.trim()?.toDoubleOrNull()
                 val lo = v.favLonInput.text?.toString()?.replace(',', '.')?.trim()?.toDoubleOrNull()
                 if (la == null || lo == null || la !in -90.0..90.0 || lo !in -180.0..180.0) {
@@ -1219,7 +1377,7 @@ class MainActivity : AppCompatActivity() {
                             createdAt = System.currentTimeMillis()
                         )
                     )
-                    snack("\"$name\" guardada en favoritos")
+                    snack("Guardado: $name")
                 } else {
                     if (GeoMath.distance(existing.lat, existing.lon, la, lo) > 1.0) existing.address = ""
                     existing.name = name
@@ -1273,23 +1431,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ------------------------------------------------------------------ dialogs
+    // ================================================================ dialogs
 
     private fun showCoordinatesDialog() {
         val v = DialogCoordsBinding.inflate(layoutInflater)
-        val s = selected ?: LatLon(map.mapCenter.latitude, map.mapCenter.longitude)
-        v.coordLat.setText(Fmt.coord(s.lat))
-        v.coordLon.setText(Fmt.coord(s.lon))
+        val ref = selected ?: LatLon(map.mapCenter.latitude, map.mapCenter.longitude)
+        v.coordLat.setText(Fmt.coord(ref.lat))
+        v.coordLon.setText(Fmt.coord(ref.lon))
         MaterialAlertDialogBuilder(this)
-            .setTitle("Introducir coordenadas")
+            .setTitle("Coordenadas")
             .setView(v.root)
             .setPositiveButton("Ir") { _, _ ->
                 val latText = v.coordLat.text?.toString()?.trim().orEmpty()
                 val lonText = v.coordLon.text?.toString()?.trim().orEmpty()
                 val ll = Geocoding.parseCoordinates(latText)
                     ?: Geocoding.parseCoordinates("${latText.replace(',', '.')}, ${lonText.replace(',', '.')}")
-                if (ll == null) snack("Coordenadas no válidas. Ejemplo: 13.692900, -89.218200")
-                else selectLocation(ll, moveCamera = true, address = null)
+                if (ll == null) snack("Coordenadas no válidas")
+                else {
+                    settingsDialog?.dismiss()
+                    if (cfg.mode.usesWaypoints) changeModeTo(MovementMode.STATIC)
+                    selectLocation(ll, moveCamera = true, address = null)
+                }
             }
             .setNegativeButton("Cancelar", null)
             .show()
@@ -1300,18 +1462,18 @@ class MainActivity : AppCompatActivity() {
         val v = DialogMapTypeBinding.inflate(layoutInflater)
         d.setContentView(v.root)
         val cards: Map<MapStyle, MaterialCardView> = mapOf(
+            MapStyle.DARK to v.optDark,
             MapStyle.NORMAL to v.optNormal,
             MapStyle.SATELLITE to v.optSatellite,
             MapStyle.TERRAIN to v.optTerrain,
             MapStyle.HYBRID to v.optHybrid,
             MapStyle.OSM to v.optOsm
         )
-        val primary = ContextCompat.getColor(this, R.color.primary)
-        val outline = ContextCompat.getColor(this, R.color.outline_soft)
+        val line = ContextCompat.getColor(this, R.color.line_strong)
         cards.forEach { (style, card) ->
             val sel = style == mapStyle
-            card.strokeWidth = if (sel) dpi(3f) else dpi(1f)
-            card.setStrokeColor(if (sel) primary else outline)
+            card.strokeWidth = if (sel) dpi(2f) else dpi(1f)
+            card.setStrokeColor(if (sel) Color.WHITE else line)
             card.setOnClickListener {
                 mapStyle = style
                 storage.mapStyle = style
@@ -1337,107 +1499,39 @@ class MainActivity : AppCompatActivity() {
         map.invalidate()
     }
 
-    private fun showAdvancedDialog() {
-        val v = DialogAdvancedBinding.inflate(layoutInflater)
-        fun labels() {
-            v.advVariationLabel.text = "Variación de velocidad: ±${v.advVariation.value.roundToInt()} %"
-            v.advPauseProbLabel.text = "Probabilidad de pausa (modo aleatorio): ${v.advPauseProb.value.roundToInt()} %"
-            v.advPauseMinLabel.text = "Pausa mínima: ${Fmt.duration(v.advPauseMin.value.toDouble())}"
-            v.advPauseMaxLabel.text = "Pausa máxima: ${Fmt.duration(v.advPauseMax.value.toDouble())}"
-            v.advIntervalLabel.text = String.format(java.util.Locale.US, "Frecuencia de actualización: cada %.2f s", v.advInterval.value / 1000f)
-        }
-        v.advVariation.setSafe((cfg.speedVariation * 100).toFloat())
-        v.advPauseProb.setSafe((cfg.pauseProbability * 100).toFloat())
-        v.advPauseMin.setSafe(cfg.pauseMinSec.toFloat())
-        v.advPauseMax.setSafe(cfg.pauseMaxSec.toFloat())
-        v.advInterval.setSafe(cfg.updateIntervalMs.toFloat())
-        v.advNoise.isChecked = cfg.gpsNoise
-        labels()
-        listOf(v.advVariation, v.advPauseProb, v.advPauseMin, v.advPauseMax, v.advInterval).forEach { s ->
-            s.addOnChangeListener { _, _, _ -> labels() }
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Ajustes avanzados")
-            .setView(v.root)
-            .setPositiveButton("Guardar") { _, _ ->
-                cfg.speedVariation = v.advVariation.value / 100.0
-                cfg.pauseProbability = v.advPauseProb.value / 100.0
-                val mn = v.advPauseMin.value.roundToInt()
-                val mx = v.advPauseMax.value.roundToInt()
-                cfg.pauseMinSec = minOf(mn, mx)
-                cfg.pauseMaxSec = maxOf(mn, mx)
-                cfg.updateIntervalMs = v.advInterval.value.roundToInt()
-                cfg.gpsNoise = v.advNoise.isChecked
-                saveCfg(true)
-                snack("Ajustes guardados")
-            }
-            .setNegativeButton("Cancelar", null)
-            .setNeutralButton("Restablecer") { _, _ ->
-                val d = SimConfig()
-                cfg.speedVariation = d.speedVariation
-                cfg.pauseProbability = d.pauseProbability
-                cfg.pauseMinSec = d.pauseMinSec
-                cfg.pauseMaxSec = d.pauseMaxSec
-                cfg.updateIntervalMs = d.updateIntervalMs
-                cfg.gpsNoise = d.gpsNoise
-                saveCfg(true)
-                snack("Ajustes restablecidos")
-            }
-            .show()
-    }
-
-    private fun showHelpDialog() {
-        val mockOk = MockLocationProvider.isMockAppAllowed(this)
-        val fused = SimulationState.snapshot.fusedOk
-        val sb = StringBuilder()
-        sb.append(if (mockOk) "✅ GPS Ultra está seleccionada como app de ubicación simulada.\n\n"
-        else "⚠️ GPS Ultra todavía NO está seleccionada como app de ubicación simulada.\n\n")
-        when (fused) {
-            true -> sb.append("✅ Google Play Services acepta la ubicación simulada (apps que usan la ubicación \"fusionada\", como Google Maps, la recibirán).\n\n")
-            false -> sb.append("⚠️ Google Play Services rechazó el modo simulado: algunas apps (p. ej. Google Maps) podrían seguir viendo tu ubicación real.\n\n")
-            null -> Unit
-        }
-        sb.append("Cómo activarla:\n")
-        sb.append("1. Ajustes › Acerca del teléfono › toca 7 veces \"Número de compilación\" para activar las Opciones de desarrollador.\n")
-        sb.append("2. Ajustes › Sistema › Opciones de desarrollador › \"Seleccionar app de ubicación simulada\" › GPS Ultra.\n\n")
-        sb.append("Compatibilidad:\n")
-        sb.append("• Android marca las ubicaciones de prueba como simuladas. GPS Ultra no lo oculta: algunas apps (bancos, juegos, apps de transporte o de control de asistencia) pueden detectarlo y rechazar la ubicación o mostrar un aviso.\n")
-        sb.append("• Para mejores resultados, activa la ubicación en modo de alta precisión y desactiva el Wi‑Fi o la búsqueda de redes si una app sigue mostrando tu posición real.\n")
-        sb.append("• Si la simulación se detiene con la pantalla apagada, quita las restricciones de batería de GPS Ultra en Ajustes › Apps › GPS Ultra › Batería.")
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Configuración y compatibilidad")
-            .setMessage(sb.toString())
-            .setPositiveButton("Opciones de desarrollador") { _, _ -> openDeveloperSettings() }
-            .setNegativeButton("Cerrar", null)
-            .show()
-    }
-
     private fun showMockSetupDialog() {
         val devEnabled = Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
         val msg = if (devEnabled) {
-            "Para que GPS Ultra pueda cambiar tu ubicación:\n\n" +
-                    "1. Abre las Opciones de desarrollador.\n" +
-                    "2. Busca \"Seleccionar app de ubicación simulada\" (o \"App de ubicación ficticia\").\n" +
-                    "3. Elige GPS Ultra y vuelve aquí.\n\nLa simulación empezará automáticamente al volver."
+            "1. Abre Opciones de desarrollador.\n" +
+                    "2. \"Seleccionar app de ubicación simulada\".\n" +
+                    "3. Elige GPS Ultra y vuelve.\n\nArrancará sola al volver."
         } else {
-            "Primero activa las Opciones de desarrollador:\n\n" +
-                    "1. Ve a Ajustes › Acerca del teléfono (en algunos modelos: Información de software).\n" +
+            "1. Ajustes › Acerca del teléfono.\n" +
                     "2. Toca 7 veces \"Número de compilación\".\n" +
-                    "3. Luego entra en Ajustes › Sistema › Opciones de desarrollador › \"Seleccionar app de ubicación simulada\" y elige GPS Ultra."
+                    "3. Opciones de desarrollador › \"Seleccionar app de ubicación simulada\" › GPS Ultra."
         }
         MaterialAlertDialogBuilder(this)
             .setTitle("Activa la ubicación simulada")
             .setMessage(msg)
-            .setPositiveButton(if (devEnabled) "Abrir opciones" else "Abrir Ajustes") { _, _ ->
+            .setPositiveButton("Abrir ajustes") { _, _ ->
                 pendingStart = true
-                if (devEnabled) openDeveloperSettings() else openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS)
+                openSettings(if (devEnabled) Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS else Settings.ACTION_DEVICE_INFO_SETTINGS)
             }
             .setNeutralButton("Intentar igual") { _, _ -> doStart() }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    private fun openDeveloperSettings() = openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+    private fun showFusedWarning() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Aviso de compatibilidad")
+            .setMessage(
+                "Google Play Services no aceptó la ubicación simulada: algunas apps (como Google Maps) " +
+                        "podrían seguir viendo tu ubicación real.\n\nAdemás, las apps pueden detectar ubicaciones simuladas y algunas las rechazan."
+            )
+            .setPositiveButton("Entendido", null)
+            .show()
+    }
 
     private fun openSettings(action: String) {
         try {
@@ -1452,16 +1546,85 @@ class MainActivity : AppCompatActivity() {
 
     private fun showPermissionRationale() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Permiso de ubicación necesario")
-            .setMessage("Android exige que la app tenga permiso de ubicación para mantener la simulación activa en segundo plano. Concede el permiso \"Mientras la app está en uso\" o \"Precisa\".")
-            .setPositiveButton("Abrir ajustes de la app") { _, _ ->
+            .setTitle("Permiso de ubicación")
+            .setMessage("Android lo exige para mantener la simulación activa en segundo plano.")
+            .setPositiveButton("Abrir ajustes") { _, _ ->
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    // ------------------------------------------------------------------ simulation control
+    // ================================================================ device location (blue dot)
+
+    @SuppressLint("MissingPermission")
+    private fun startDeviceUpdates() {
+        val client = fused ?: return
+        if (deviceUpdatesOn || !hasLocationPermission()) return
+        try {
+            val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
+                .setMinUpdateIntervalMillis(1000L)
+                .build()
+            client.requestLocationUpdates(req, locationCallback, Looper.getMainLooper())
+            deviceUpdatesOn = true
+            client.lastLocation.addOnSuccessListener { l -> if (l != null && deviceFix == null) onDeviceFix(l) }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun stopDeviceUpdates() {
+        if (!deviceUpdatesOn) return
+        try {
+            fused?.removeLocationUpdates(locationCallback)
+        } catch (_: Exception) {
+        }
+        deviceUpdatesOn = false
+    }
+
+    private fun isMockFix(l: Location): Boolean =
+        if (Build.VERSION.SDK_INT >= 31) l.isMock else @Suppress("DEPRECATION") l.isFromMockProvider
+
+    private fun onDeviceFix(l: Location) {
+        // While simulating, Android hands back our own simulated fixes: never show those as "real".
+        if (isMockFix(l) || SimulationState.snapshot.status != SimulationState.Status.IDLE) {
+            deviceOverlay.position = null
+            map.invalidate()
+            return
+        }
+        deviceFix = l
+        deviceOverlay.position = LatLon(l.latitude, l.longitude)
+        deviceOverlay.accuracyM = if (l.hasAccuracy()) l.accuracy else 0f
+        if (centerOnNextFix) {
+            centerOnNextFix = false
+            map.controller.animateTo(GeoPoint(l.latitude, l.longitude), max(map.zoomLevelDouble, 17.0), 700L)
+        }
+        map.invalidate()
+    }
+
+    private fun onMyLocation() {
+        val st = SimulationState.snapshot
+        if (st.status != SimulationState.Status.IDLE && st.hasPosition) {
+            followSim = true
+            map.controller.animateTo(GeoPoint(st.lat, st.lon), max(map.zoomLevelDouble, 16.0), 600L)
+            snack("Siguiendo la posición simulada")
+            return
+        }
+        if (!hasLocationPermission()) {
+            centerOnNextFix = true
+            permissionLauncher.launch(permissionsToRequest())
+            return
+        }
+        startDeviceUpdates()
+        val fix = deviceFix
+        if (fix != null && System.currentTimeMillis() - fix.time < 60_000) {
+            map.controller.animateTo(GeoPoint(fix.latitude, fix.longitude), max(map.zoomLevelDouble, 17.0), 600L)
+        } else {
+            centerOnNextFix = true
+            snack("Buscando tu ubicación…")
+        }
+    }
+
+    // ================================================================ simulation control
 
     private fun hasLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -1474,17 +1637,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun validationError(): String? = when {
-        cfg.mode.usesCenter && !cfg.hasCenter -> "Primero selecciona una ubicación tocando el mapa o con la búsqueda."
-        cfg.mode.usesWaypoints && currentPoints().size < 2 ->
-            if (cfg.mode == MovementMode.POINT_TO_POINT) "Añade al menos 2 destinos tocando el mapa." else "Añade al menos 2 puntos a la ruta."
+        cfg.mode.usesCenter && !cfg.hasCenter -> "Primero toca el mapa para elegir un punto"
+        cfg.mode.usesWaypoints && currentPoints().size < 2 -> "Añade al menos 2 puntos tocando el mapa"
         else -> null
     }
 
     private fun tryStart() {
         setDrawing(false)
-        validationError()?.let {
-            snack(it); return
-        }
+        validationError()?.let { return snack(it) }
         if (!hasLocationPermission()) {
             pendingStartAfterPermission = true
             permissionLauncher.launch(permissionsToRequest())
@@ -1503,96 +1663,69 @@ class MainActivity : AppCompatActivity() {
         configDirty = false
         SimulationService.start(this)
         updateApplyButton()
+        deviceOverlay.position = null
         if (cfg.mode != MovementMode.STATIC) followSim = true
     }
 
-    @SuppressLint("MissingPermission")
-    private fun centerOnDevice(quiet: Boolean): Boolean {
-        if (!hasLocationPermission()) {
-            permissionLauncher.launch(permissionsToRequest())
-            return false
-        }
-        val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
-            .mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }
-            .maxByOrNull { it.time }
-        if (loc == null) {
-            if (!quiet) snack("Todavía no hay una ubicación del dispositivo disponible.")
-            return false
-        }
-        map.controller.animateTo(GeoPoint(loc.latitude, loc.longitude), 16.0, 900L)
-        return true
-    }
-
-    private fun onMyLocation() {
-        val s = SimulationState.snapshot
-        if (s.status != SimulationState.Status.IDLE && s.hasPosition) {
-            followSim = true
-            map.controller.animateTo(GeoPoint(s.lat, s.lon), max(map.zoomLevelDouble, 16.0), 700L)
-            snack("Siguiendo la ubicación simulada (mueve el mapa para dejar de seguir)")
-        } else if (!centerOnDevice(quiet = true)) {
-            val sel = selected
-            if (sel != null) map.controller.animateTo(GeoPoint(sel.lat, sel.lon), max(map.zoomLevelDouble, 15.0), 700L)
-            else if (hasLocationPermission()) snack("Todavía no hay una ubicación del dispositivo disponible.")
-        }
-    }
-
-    private fun onSimState(s: SimulationState.Snapshot) {
-        s.error?.let { err ->
+    private fun onSimState(st: SimulationState.Snapshot) {
+        st.error?.let { err ->
             SimulationState.clearError()
             if (err.type == SimulationState.ErrorType.MOCK_NOT_ALLOWED) showMockSetupDialog()
             else MaterialAlertDialogBuilder(this).setTitle("No se pudo iniciar").setMessage(err.message)
                 .setPositiveButton("Aceptar", null).show()
         }
 
-        val running = s.status != SimulationState.Status.IDLE
-        val uiKey = "${s.status}|${s.mode}"
+        val running = st.status != SimulationState.Status.IDLE
+        val uiKey = "${st.status}|${st.mode}|${cfg.mode}"
         if (uiKey != lastUiKey) {
             lastUiKey = uiKey
-            val dotColor = when (s.status) {
+            val dotColor = when (st.status) {
                 SimulationState.Status.IDLE -> R.color.idle
                 SimulationState.Status.RUNNING -> R.color.success
                 SimulationState.Status.PAUSED -> R.color.warning
-                SimulationState.Status.FINISHED -> R.color.primary
+                SimulationState.Status.FINISHED -> R.color.text
             }
-            b.statusDot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, dotColor))
-            b.statusTitle.text = when (s.status) {
-                SimulationState.Status.IDLE -> "Simulación detenida"
-                SimulationState.Status.RUNNING -> "Simulando · ${s.mode.label}"
-                SimulationState.Status.PAUSED -> "En pausa · ${s.mode.label}"
-                SimulationState.Status.FINISHED -> "Recorrido completado"
+            b.statusDot.setBackgroundColor(ContextCompat.getColor(this, dotColor))
+            b.statusTitle.text = when (st.status) {
+                SimulationState.Status.IDLE -> "Detenido · ${cfg.mode.label}"
+                SimulationState.Status.RUNNING -> "Simulando · ${st.mode.label}"
+                SimulationState.Status.PAUSED -> "En pausa · ${st.mode.label}"
+                SimulationState.Status.FINISHED -> "Ruta completada"
             }
             b.btnStartStop.text = if (running) "Detener" else "Iniciar"
             b.btnStartStop.setIconResource(if (running) R.drawable.ic_stop else R.drawable.ic_play)
-            b.btnStartStop.backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(this, if (running) R.color.danger else R.color.primary)
-            )
-            b.btnStartStop.setTextColor(Color.WHITE)
-            b.btnStartStop.iconTint = ColorStateList.valueOf(Color.WHITE)
-            val canPause = running && s.mode != MovementMode.STATIC && s.status != SimulationState.Status.FINISHED
+            val canPause = running && st.mode != MovementMode.STATIC && st.status != SimulationState.Status.FINISHED
             b.btnPause.isVisible = canPause
-            b.btnPause.setIconResource(if (s.status == SimulationState.Status.PAUSED) R.drawable.ic_play else R.drawable.ic_pause)
-            b.btnPause.contentDescription = if (s.status == SimulationState.Status.PAUSED) "Reanudar" else "Pausar"
+            b.btnPause.setIconResource(if (st.status == SimulationState.Status.PAUSED) R.drawable.ic_play else R.drawable.ic_pause)
+            b.btnPause.contentDescription = if (st.status == SimulationState.Status.PAUSED) "Reanudar" else "Pausar"
+            if (!running) {
+                fusedWarned = false
+                startDeviceUpdates()
+            }
         }
-        var sub = when {
-            s.status == SimulationState.Status.IDLE -> "Elige un punto y pulsa Iniciar"
-            s.status == SimulationState.Status.FINISHED -> "Manteniendo la última posición · ${Fmt.distance(s.distanceM)} recorridos"
-            s.mode == MovementMode.STATIC -> "Ubicación fija activa"
-            s.pausedAtPoint -> "Pausa en un punto · ${Fmt.distance(s.distanceM)} recorridos"
-            else -> "${Fmt.speed(s.speedMps)} · ${Fmt.distance(s.distanceM)} recorridos"
+        val meta = when {
+            !running -> ""
+            st.status == SimulationState.Status.FINISHED -> Fmt.distance(st.distanceM)
+            st.mode == MovementMode.STATIC -> "Activo"
+            st.pausedAtPoint -> "Pausa · ${Fmt.distance(st.distanceM)}"
+            else -> "${Fmt.speed(st.speedMps)} · ${Fmt.distance(st.distanceM)}"
         }
-        if (running && s.fusedOk == false) sub += " · ⚠ Google Play Services no aceptó la simulación"
-        setIfChanged(b.statusSubtitle, sub)
+        setIfChanged(b.statusMeta, meta)
+        if (running && st.fusedOk == false && !fusedWarned) {
+            fusedWarned = true
+            showFusedWarning()
+        }
 
         if (!running) configDirty = false
         updateApplyButton()
 
-        if (running && s.hasPosition) {
-            simOverlay.position = LatLon(s.lat, s.lon)
-            simOverlay.bearing = s.bearing.toFloat()
-            simOverlay.moving = s.speedMps > 0.2
+        if (running && st.hasPosition) {
+            simOverlay.position = LatLon(st.lat, st.lon)
+            simOverlay.bearing = st.bearing.toFloat()
+            simOverlay.moving = st.speedMps > 0.2
             trailOverlay.points = SimulationState.trailSnapshot()
-            if (followSim) map.controller.animateTo(GeoPoint(s.lat, s.lon))
+            deviceOverlay.position = null
+            if (followSim) map.controller.animateTo(GeoPoint(st.lat, st.lon))
         } else {
             simOverlay.position = null
             trailOverlay.points = emptyList()
@@ -1601,23 +1734,24 @@ class MainActivity : AppCompatActivity() {
         map.invalidate()
     }
 
-    private fun setIfChanged(tv: android.widget.TextView, text: String) {
+    private fun setIfChanged(tv: TextView, text: String) {
         if (tv.text?.toString() != text) tv.text = text
     }
 
     private fun snack(msg: String) {
         val sb = Snackbar.make(b.root, msg, Snackbar.LENGTH_LONG)
-        if (sheetBehavior.state != BottomSheetBehavior.STATE_EXPANDED) sb.anchorView = b.sheet
+        sb.anchorView = b.panel
+        sb.setBackgroundTint(Color.WHITE)
+        sb.setTextColor(Color.BLACK)
         sb.show()
     }
 
     companion object {
-        private const val PEEK_DP = 232f
         private val SPEED_PRESETS = mapOf(
-            R.id.chipWalk to 5,
-            R.id.chipRun to 10,
-            R.id.chipBike to 18,
-            R.id.chipCar to 50
+            R.id.presetWalk to 5,
+            R.id.presetRun to 10,
+            R.id.presetBike to 18,
+            R.id.presetCar to 50
         )
     }
 }
