@@ -52,7 +52,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
-import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import org.osmdroid.util.BoundingBox
 import com.gpsultra.app.R
@@ -1836,12 +1835,22 @@ class MainActivity : AppCompatActivity() {
         if (tv.text?.toString() != text) tv.text = text
     }
 
+    private val hideHint = Runnable {
+        b.hintPill.animate().alpha(0f).setDuration(220).withEndAction { b.hintPill.visibility = View.GONE }.start()
+    }
+
+    /** Discreet message under the search bar: semi-transparent, closes itself or on tap. */
     private fun snack(msg: String) {
-        val sb = Snackbar.make(b.root, msg, Snackbar.LENGTH_LONG)
-        sb.anchorView = b.panel
-        sb.setBackgroundTint(Color.WHITE)
-        sb.setTextColor(Color.BLACK)
-        sb.show()
+        val p = b.hintPill
+        p.removeCallbacks(hideHint)
+        p.text = msg
+        p.setOnClickListener { hideHint.run() }
+        if (p.visibility != View.VISIBLE) {
+            p.alpha = 0f
+            p.visibility = View.VISIBLE
+        }
+        p.animate().alpha(1f).setDuration(180).start()
+        p.postDelayed(hideHint, 2200)
     }
 
     companion object {
