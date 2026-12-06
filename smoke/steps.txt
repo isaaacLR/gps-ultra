@@ -1,0 +1,25 @@
+ok: tap_text Iniciar
+ok: tap_text Detener Iniciar
+ok: tap_text Tipo de mapa
+ok: tap_text Tipo de mapa
+ok: tap_text Satélite
+ok: tap_text Tipo de mapa
+ok: tap_text Híbrido
+ok: tap_text Tipo de mapa
+ok: tap_text Terreno
+ok: tap_text Tipo de mapa
+ok: tap_text Oscuro
+ok: tap_text ALEATORIO
+ok: tap_text Ajustes
+ok: tap_text Listo
+ok: tap_text Iniciar
+ok: tap_text Detener Iniciar
+ok: tap_text RUTA
+ok: tap_text Ajustes
+ok: tap_text Listo
+ok: tap_text Iniciar
+ok: tap_text Detener Iniciar
+ok: tap_text FIJO
+ok: tap_text Guardar ubicación
+ok: tap_text Ubicaciones guardadas
+ok: tap_text Mi ubicación

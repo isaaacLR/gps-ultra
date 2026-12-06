@@ -1,0 +1,24 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=GPS Ultra, O=GPS Ultra, C=SV
+V2 Signer: certificate SHA-256 digest: 27b96ad38698cad858c2912931e191be603862ac8d5b3d2a069abe022464be49
+V2 Signer: certificate SHA-1 digest: 7f61b7ca37743603b3eae662a87f779629651058
+V2 Signer: certificate MD5 digest: 35a5a98b30dc132a05bfe087d160aa8c
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 2048
+V2 Signer: public key SHA-256 digest: b17b207d338e71545fbee4b70f946a5664adc3fe29d126d4aabf8b908d1fb547
+V2 Signer: public key SHA-1 digest: ae41ce45966129f985848ac1a4acf38dc28636ca
+V2 Signer: public key MD5 digest: 836206e3b0bc2f9a1078824524a5be37
+package: name='com.gpsultra.app' versionCode='11' versionName='1.0.11' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+minSdkVersion:'26'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+-rw-r--r-- 1 runner runner 3113592 Dec  6 01:24 GPS-Ultra-v1.0.11.apk

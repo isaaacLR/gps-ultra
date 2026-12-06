@@ -1,0 +1,467 @@
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+simulando · fijo	269	1718	OLD
+activo	955	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+detener	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+tipo de mapa	191	1692	OLD
+oscuro	208	1952	OLD
+normal	540	1952	OLD
+satélite	872	1952	OLD
+terreno	208	2212	OLD
+híbrido	540	2212	OLD
+osm	872	2212	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+tipo de mapa	191	1692	OLD
+oscuro	208	1952	OLD
+normal	540	1952	OLD
+satélite	872	1952	OLD
+terreno	208	2212	OLD
+híbrido	540	2212	OLD
+osm	872	2212	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+tipo de mapa	191	1692	OLD
+oscuro	208	1952	OLD
+normal	540	1952	OLD
+satélite	872	1952	OLD
+terreno	208	2212	OLD
+híbrido	540	2212	OLD
+osm	872	2212	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+tipo de mapa	191	1692	OLD
+oscuro	208	1952	OLD
+normal	540	1952	OLD
+satélite	872	1952	OLD
+terreno	208	2212	OLD
+híbrido	540	2212	OLD
+osm	872	2212	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · aleatorio	308	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203 · r 300 m	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+ajustes · aleatorio	424	1226	OLD
+listo	911	1226	OLD
+paseo natural dentro del radio, con curvas y pausas.	540	1319	OLD
+movimiento	159	1423	OLD
+velocidad	480	1527	OLD
+5 km/h	967	1527	OLD
+caminar	174	1628	OLD
+caminar	174	1628	OLD
+correr	417	1628	OLD
+correr	417	1628	OLD
+bici	661	1628	OLD
+bici	661	1628	OLD
+auto	905	1628	OLD
+auto	904	1628	OLD
+value, 5	123	1739	OLD
+área	97	1881	OLD
+radio	489	1985	OLD
+300 m	976	1985	OLD
+value, 39	443	2070	OLD
+avanzado	144	2212	OLD
+variación de ritmo	487	2316	OLD
+±20 %	974	2316	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · aleatorio	308	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203 · r 300 m	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+simulando · aleatorio	324	1718	OLD
+5.8 km/h · 56 m	886	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203 · r 300 m	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+pausar	430	1986	OLD
+detener	765	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · aleatorio	308	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203 · r 300 m	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1040	OLD
+ubicaciones guardadas	984	1164	OLD
+dibujar ruta	984	1288	OLD
+deshacer	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · ruta	260	1718	OLD
+3 puntos en la ruta	545	1798	OLD
+757 m · 9 min · 5 km/h	545	1860	OLD
+ajustes	136	1986	OLD
+iniciar	618	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+ajustes · ruta	424	1226	OLD
+listo	911	1226	OLD
+toca el mapa para añadir puntos; cerca de la línea inserta uno intermedio. mantén pulsado un punto para moverlo.	540	1340	OLD
+movimiento	159	1464	OLD
+velocidad	480	1568	OLD
+5 km/h	967	1568	OLD
+caminar	174	1669	OLD
+caminar	174	1669	OLD
+correr	417	1669	OLD
+correr	417	1669	OLD
+bici	661	1669	OLD
+bici	661	1669	OLD
+auto	905	1669	OLD
+auto	904	1669	OLD
+value, 5	123	1780	OLD
+ruta	96	1922	OLD
+puntos	403	2026	OLD
+3 · 757 m · 9 min	890	2026	OLD
+dibujar	168	2126	OLD
+deshacer	415	2126	OLD
+invertir	663	2126	OLD
+borrar	911	2126	OLD
+1	84	2260	OLD
+inicio	199	2238	OLD
+13.698216, -89.219618	301	2281	OLD
+editar punto	764	2260	OLD
+eliminar punto	869	2260	OLD
+arrastrar para reordenar	974	2260	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1040	OLD
+ubicaciones guardadas	984	1164	OLD
+dibujar ruta	984	1288	OLD
+deshacer	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · ruta	260	1718	OLD
+3 puntos en la ruta	545	1798	OLD
+757 m · 9 min · 5 km/h	545	1860	OLD
+ajustes	136	1986	OLD
+iniciar	618	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1040	OLD
+ubicaciones guardadas	984	1164	OLD
+dibujar ruta	984	1288	OLD
+deshacer	984	1412	OLD
+mi ubicación	984	1565	OLD
+simulando · ruta	275	1718	OLD
+5.4 km/h · 45 m	885	1718	OLD
+3 puntos en la ruta	545	1798	OLD
+757 m · 9 min · 5 km/h	545	1860	OLD
+ajustes	136	1986	OLD
+pausar	283	1986	OLD
+detener	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1040	OLD
+ubicaciones guardadas	984	1164	OLD
+dibujar ruta	984	1288	OLD
+deshacer	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · ruta	260	1718	OLD
+3 puntos en la ruta	545	1798	OLD
+757 m · 9 min · 5 km/h	545	1860	OLD
+ajustes	136	1986	OLD
+iniciar	618	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD
+buscar lugar o lat, lon	592	219	OLD
+tipo de mapa	984	1288	OLD
+ubicaciones guardadas	984	1412	OLD
+mi ubicación	984	1565	OLD
+detenido · fijo	253	1718	OLD
+calle el estadio no 2, urbanizacion san mateo, distrito municipal 4, san salvador, san salvador centro, san salvador, 1101, el salvador	545	1798	OLD
+13.694247, -89.218203	545	1860	OLD
+ajustes	136	1986	OLD
+guardar ubicación	283	1986	OLD
+iniciar	692	1985	OLD
+fijo	138	2211	OLD
+fijo	137	2278	OLD
+aleatorio	339	2211	OLD
+aleatorio	339	2278	OLD
+ruta	540	2211	OLD
+ruta	540	2278	OLD
+círculo	741	2211	OLD
+círculo	741	2278	OLD
+destinos	942	2211	OLD
+destinos	942	2278	OLD

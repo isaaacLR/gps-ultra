@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.gpsultra.app/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.gpsultra.app/.ui.MainActivity
+TotalTime: 4890
+WaitTime: 4960
+Complete

@@ -1,0 +1,311 @@
+Location Manager State:
+  User Info:
+    current users: u[0]
+  Location Settings:
+    Location Setting: true
+    Location Allow/Deny Packages:
+    Throttling Allow Packages:
+      com.google.android.gms
+    Emergency Bypass Allow Packages:
+      com.google.android.dialer[*]
+      com.google.android.gms[.thunderbird]
+  Location Providers:
+    passive provider:
+      service: registered
+      listeners:
+        1000/android[SensorNotificationService]/3262F30E Request[PASSIVE, minUpdateInterval=+30m0s0ms, minUpdateDistance=100000.0, WorkSource{1000 android}]
+        10131/com.google.android.gms[network_location_provider]/56590747 Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{10131 com.google.android.gms}]
+      last location=Location[fused 13.698216,-89.219265 hAcc=5.7438917 et=+4m38s437ms vel=1.5256805 sAcc=0.4 bear=89.999664 bAcc=8.0 mock]
+      enabled=true
+      allowed=true
+      identity=1000/android[LocationService]
+      properties=ProviderProperties[powerUsage=Low, accuracy=Fine]
+    network provider [mock]:
+      service: ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+      listeners:
+        1000/android[GnssService]/9EC8039D Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{1000 android}]
+        10192/com.gpsultra.app/4070AF9E Request[@+1s0ms BALANCED, WorkSource{10192 com.gpsultra.app}]
+        10125/com.google.android.as/F563D2A1 (COARSE) Request[@+6h0m0s0ms LOW_POWER, minUpdateDistance=100000.0, WorkSource{10125 com.google.android.as}]
+      last location=Location[network 13.698216,-89.219265 hAcc=5.7438917 et=+4m38s436ms vel=1.5256805 sAcc=0.4 bear=89.999664 bAcc=8.0 mock]
+      enabled=true
+      allowed=true
+      identity=10192/com.gpsultra.app
+      properties=ProviderProperties[powerUsage=Low, accuracy=Fine, requires=network, supports=[bearing,speed,altitude]]
+      last mock location=Location[network 13.698216,-89.219265 hAcc=5.7438917 et=+4m38s436ms vel=1.5256805 sAcc=0.4 bear=89.999664 bAcc=8.0 mock]
+    fused provider [mock]:
+      service: ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+      listeners:
+        10192/com.gpsultra.app/4070AF9E Request[@+1s0ms BALANCED, WorkSource{10192 com.gpsultra.app}]
+      last location=Location[fused 13.698216,-89.219265 hAcc=5.7438917 et=+4m38s437ms vel=1.5256805 sAcc=0.4 bear=89.999664 bAcc=8.0 mock]
+      enabled=true
+      allowed=true
+      identity=10192/com.gpsultra.app
+      properties=ProviderProperties[powerUsage=Low, accuracy=Fine, supports=[bearing,speed,altitude]]
+      last mock location=Location[fused 13.698216,-89.219265 hAcc=5.7438917 et=+4m38s437ms vel=1.5256805 sAcc=0.4 bear=89.999664 bAcc=8.0 mock]
+    gps provider [mock]:
+      service: ProviderRequest[@+1s0ms, HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+      listeners:
+        10192/com.gpsultra.app/4070AF9E Request[@+1s0ms HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+      last location=Location[gps 13.698216,-89.219265 hAcc=5.7438917 et=+4m38s431ms vel=1.5256805 sAcc=0.4 bear=89.999664 bAcc=8.0 mock]
+      enabled=true
+      allowed=true
+      identity=10192/com.gpsultra.app
+      properties=ProviderProperties[powerUsage=Low, accuracy=Fine, requires=satellite, supports=[bearing,speed,altitude]]
+      last mock location=Location[gps 13.698216,-89.219265 hAcc=5.7438917 et=+4m38s431ms vel=1.5256805 sAcc=0.4 bear=89.999664 bAcc=8.0 mock]
+  Historical Aggregate Location Provider Data:
+    passive:
+      10131/com.google.android.gms[fused_location_provider]: min/max interval = passive/passive, total/active/foreground duration = +2m38s375ms/+2m38s357ms/+2m38s361ms, locations = 214
+      1000/android[SensorNotificationService]: min/max interval = passive/passive, total/active/foreground duration = +4m2s978ms/+4m2s977ms/+4m2s978ms, locations = 1
+      10131/com.google.android.gms[network_location_provider]: min/max interval = passive/passive, total/active/foreground duration = +3m45s404ms/+3m45s399ms/+3m45s401ms, locations = 445
+    gps:
+      10192/com.gpsultra.app: min/max interval = 1s/1s, total/active/foreground duration = +3m49s151ms/+3m49s110ms/+3m49s151ms, locations = 169
+    fused:
+      10192/com.gpsultra.app: min/max interval = 1s/1s, total/active/foreground duration = +3m49s145ms/+3m46s946ms/+3m49s145ms, locations = 191
+    network:
+      10192/com.gpsultra.app: min/max interval = 1s/1s, total/active/foreground duration = +3m49s146ms/+3m46s126ms/+3m49s146ms, locations = 81
+      10125/com.google.android.as: min/max interval = 21600s/21600s, total/active/foreground duration = +3m55s474ms/+3m50s417ms/+3m55s473ms, locations = 1
+      1000/android[GnssService]: min/max interval = passive/passive, total/active/foreground duration = +4m7s423ms/+3m50s423ms/+4m7s423ms, locations = 81
+  GNSS Manager:
+    Capabilities: [SCHEDULING TOTAL_POWER SINGLEBAND_TRACKING_POWER MULTIBAND_TRACKING_POWER SINGLEBAND_ACQUISITION_POWER MULTIBAND_ACQUISITION_POWER OTHER_MODES_POWER]
+    GNSS Hardware Model Name: Android Studio Emulator GPS
+    Status Provider:
+      service: registered
+      listeners:
+        10131/com.google.android.gms[fused_location_provider]/29AC3B9D
+        10131/com.google.android.gms[network_location_provider]/2CEDA5E9
+    Measurements Provider:
+      service: unregistered
+    Navigation Message Provider:
+      service: unregistered
+    Antenna Info Provider:
+      Antenna Infos: null
+      service: unregistered
+  Geofence Manager:
+    service: unregistered
+  Event Log:
+    12-06 01:25:30.513: passive provider [u0] enabled
+    12-06 01:25:31.706: gps provider [u0] enabled
+    12-06 01:25:31.712: network provider +registration 1000/android[GnssService]/9EC8039D -> Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{1000 android}]
+    12-06 01:25:32.013: passive provider [u0] enabled
+    12-06 01:25:32.013: gps provider [u0] enabled
+    12-06 01:25:32.734: fused provider [u0] enabled
+    12-06 01:25:32.859: [u0] visible
+    12-06 01:25:36.157: passive provider +registration 1000/android[SensorNotificationService]/3262F30E -> Request[PASSIVE, minUpdateInterval=+30m0s0ms, minUpdateDistance=100000.0, WorkSource{1000 android}]
+    12-06 01:25:36.158: passive provider request = ProviderRequest[@0]
+    12-06 01:25:38.376: fused provider [u0] disabled
+    12-06 01:25:39.622: passive provider +registration 10131/com.google.android.gms[fused_location_provider]/AC50ED0A -> Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{10131 com.google.android.gms}]
+    12-06 01:25:42.451: fused provider [u0] enabled
+    12-06 01:25:43.661: network provider +registration 10125/com.google.android.as/F563D2A1 -> Request[@+6h0m0s0ms BALANCED, minUpdateDistance=100000.0, WorkSource{10125 com.google.android.as}]
+    12-06 01:25:45.696: network provider [u0] enabled
+    12-06 01:25:45.701: network provider request = ProviderRequest[@+6h0m0s0ms, LOW_POWER, WorkSource{10125 com.google.android.as}]
+    12-06 01:25:49.973: gps provider removed mock provider override
+    12-06 01:25:49.982: network provider removed mock provider override
+    12-06 01:25:49.982: fused provider removed mock provider override
+    12-06 01:25:49.984: gps provider +registration 10192/com.gpsultra.app/4070AF9E -> Request[@+1s0ms HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:25:49.989: gps provider request = ProviderRequest[@+1s0ms, HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:25:49.989: network provider +registration 10192/com.gpsultra.app/4070AF9E -> Request[@+1s0ms BALANCED, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:25:49.989: network provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:25:49.990: fused provider +registration 10192/com.gpsultra.app/4070AF9E -> Request[@+1s0ms BALANCED, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:25:49.997: fused provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:25:51.465: passive provider +registration 10131/com.google.android.gms[network_location_provider]/670E41E3 -> Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{10131 com.google.android.gms}]
+    12-06 01:26:12.850: gps provider removed mock provider override
+    12-06 01:26:12.858: gps provider added mock provider override
+    12-06 01:26:12.859: gps provider [u0] disabled
+    12-06 01:26:12.896: gps provider request = ProviderRequest[OFF]
+    12-06 01:26:12.900: gps provider [u0] enabled
+    12-06 01:26:12.901: gps provider request = ProviderRequest[@+1s0ms, HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:26:12.902: network provider removed mock provider override
+    12-06 01:26:12.906: network provider added mock provider override
+    12-06 01:26:12.923: network provider [u0] disabled
+    12-06 01:26:12.924: network provider request = ProviderRequest[OFF]
+    12-06 01:26:12.932: network provider [u0] enabled
+    12-06 01:26:12.937: network provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:26:12.947: fused provider removed mock provider override
+    12-06 01:26:12.948: fused provider added mock provider override
+    12-06 01:26:12.952: fused provider [u0] disabled
+    12-06 01:26:12.956: fused provider request = ProviderRequest[OFF]
+    12-06 01:26:12.958: fused provider [u0] enabled
+    12-06 01:26:13.098: fused provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:26:13.834: passive provider -registration 10131/com.google.android.gms[fused_location_provider]/AC50ED0A
+    12-06 01:26:24.853: gps provider [u0] disabled
+    12-06 01:26:24.853: gps provider request = ProviderRequest[OFF]
+    12-06 01:26:24.869: gps provider removed mock provider override
+    12-06 01:26:24.870: gps provider [u0] enabled
+    12-06 01:26:24.871: gps provider request = ProviderRequest[@+1s0ms, HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:26:24.875: network provider [u0] disabled
+    12-06 01:26:24.875: network provider request = ProviderRequest[OFF]
+    12-06 01:26:24.926: network provider removed mock provider override
+    12-06 01:26:24.980: fused provider [u0] disabled
+    12-06 01:26:24.980: fused provider request = ProviderRequest[OFF]
+    12-06 01:26:24.981: fused provider removed mock provider override
+    12-06 01:26:25.164: passive provider +registration 10131/com.google.android.gms[fused_location_provider]/AC50ED0A -> Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{10131 com.google.android.gms}]
+    12-06 01:26:25.260: fused provider [u0] enabled
+    12-06 01:26:25.262: fused provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:26:25.305: network provider [u0] enabled
+    12-06 01:26:25.305: network provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:27:12.262: passive provider -registration 10131/com.google.android.gms[network_location_provider]/670E41E3
+    12-06 01:27:12.262: passive provider -registration 10131/com.google.android.gms[fused_location_provider]/AC50ED0A
+    12-06 01:27:13.283: fused provider [u0] disabled
+    12-06 01:27:13.288: fused provider request = ProviderRequest[OFF]
+    12-06 01:27:13.288: network provider [u0] disabled
+    12-06 01:27:13.289: network provider request = ProviderRequest[OFF]
+    12-06 01:27:13.538: passive provider +registration 10131/com.google.android.gms[fused_location_provider]/A47CE232 -> Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{10131 com.google.android.gms}]
+    12-06 01:27:14.528: passive provider +registration 10131/com.google.android.gms[network_location_provider]/56590747 -> Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{10131 com.google.android.gms}]
+    12-06 01:27:14.855: fused provider [u0] enabled
+    12-06 01:27:14.856: fused provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:27:15.700: network provider [u0] enabled
+    12-06 01:27:15.703: network provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:28:04.871: gps provider removed mock provider override
+    12-06 01:28:04.871: gps provider added mock provider override
+    12-06 01:28:04.883: gps provider [u0] disabled
+    12-06 01:28:04.883: gps provider request = ProviderRequest[OFF]
+    12-06 01:28:04.884: gps provider [u0] enabled
+    12-06 01:28:04.884: gps provider request = ProviderRequest[@+1s0ms, HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:28:04.884: network provider removed mock provider override
+    12-06 01:28:04.885: network provider added mock provider override
+    12-06 01:28:04.886: network provider [u0] disabled
+    12-06 01:28:04.897: network provider request = ProviderRequest[OFF]
+    12-06 01:28:04.897: network provider [u0] enabled
+    12-06 01:28:04.898: network provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:28:04.898: fused provider removed mock provider override
+    12-06 01:28:04.898: fused provider added mock provider override
+    12-06 01:28:04.899: fused provider [u0] disabled
+    12-06 01:28:04.899: fused provider request = ProviderRequest[OFF]
+    12-06 01:28:04.899: fused provider [u0] enabled
+    12-06 01:28:04.899: fused provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:28:05.036: passive provider -registration 10131/com.google.android.gms[fused_location_provider]/A47CE232
+    12-06 01:28:47.160: gps provider [u0] disabled
+    12-06 01:28:47.160: gps provider request = ProviderRequest[OFF]
+    12-06 01:28:47.171: gps provider removed mock provider override
+    12-06 01:28:47.172: gps provider [u0] enabled
+    12-06 01:28:47.172: gps provider request = ProviderRequest[@+1s0ms, HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:28:47.174: network provider [u0] disabled
+    12-06 01:28:47.174: network provider request = ProviderRequest[OFF]
+    12-06 01:28:47.174: network provider removed mock provider override
+    12-06 01:28:47.175: fused provider [u0] disabled
+    12-06 01:28:47.175: fused provider request = ProviderRequest[OFF]
+    12-06 01:28:47.175: fused provider removed mock provider override
+    12-06 01:28:47.272: passive provider +registration 10131/com.google.android.gms[fused_location_provider]/A47CE232 -> Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{10131 com.google.android.gms}]
+    12-06 01:28:47.336: network provider [u0] enabled
+    12-06 01:28:47.337: network provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:28:47.376: fused provider [u0] enabled
+    12-06 01:28:47.377: fused provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:29:12.735: gps provider removed mock provider override
+    12-06 01:29:12.736: gps provider added mock provider override
+    12-06 01:29:12.737: gps provider [u0] disabled
+    12-06 01:29:12.737: gps provider request = ProviderRequest[OFF]
+    12-06 01:29:12.740: gps provider [u0] enabled
+    12-06 01:29:12.740: gps provider request = ProviderRequest[@+1s0ms, HIGH_ACCURACY, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:29:12.740: network provider removed mock provider override
+    12-06 01:29:12.741: network provider added mock provider override
+    12-06 01:29:12.741: network provider [u0] disabled
+    12-06 01:29:12.741: network provider request = ProviderRequest[OFF]
+    12-06 01:29:12.741: network provider [u0] enabled
+    12-06 01:29:12.741: network provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:29:12.742: fused provider removed mock provider override
+    12-06 01:29:12.742: fused provider added mock provider override
+    12-06 01:29:12.742: fused provider [u0] disabled
+    12-06 01:29:12.742: fused provider request = ProviderRequest[OFF]
+    12-06 01:29:12.742: fused provider [u0] enabled
+    12-06 01:29:12.742: fused provider request = ProviderRequest[@+1s0ms, WorkSource{10192 com.gpsultra.app}]
+    12-06 01:29:12.840: passive provider -registration 10131/com.google.android.gms[fused_location_provider]/A47CE232
+    12-06 01:29:29.878: gps provider received location[1]
+    12-06 01:29:29.878: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:29.879: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:29.879: network provider received location[1]
+    12-06 01:29:29.879: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:29.879: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:29.880: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:29.880: fused provider received location[1]
+    12-06 01:29:29.880: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:29.880: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:30.882: gps provider received location[1]
+    12-06 01:29:30.883: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:30.883: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:30.884: network provider received location[1]
+    12-06 01:29:30.884: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:30.885: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:30.885: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:30.885: fused provider received location[1]
+    12-06 01:29:30.885: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:30.885: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:31.888: gps provider received location[1]
+    12-06 01:29:31.888: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:31.888: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:31.889: network provider received location[1]
+    12-06 01:29:31.889: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:31.889: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:31.889: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:31.890: fused provider received location[1]
+    12-06 01:29:31.890: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:31.890: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:32.892: gps provider received location[1]
+    12-06 01:29:32.893: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:32.893: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:32.894: network provider received location[1]
+    12-06 01:29:32.894: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:32.894: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:32.894: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:32.895: fused provider received location[1]
+    12-06 01:29:32.895: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:32.895: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:33.899: gps provider received location[1]
+    12-06 01:29:33.900: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:33.900: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:33.901: network provider received location[1]
+    12-06 01:29:33.901: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:33.901: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:33.901: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:33.901: fused provider received location[1]
+    12-06 01:29:33.902: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:33.902: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:34.903: gps provider received location[1]
+    12-06 01:29:34.904: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:34.904: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:34.905: network provider received location[1]
+    12-06 01:29:34.905: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:34.905: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:34.905: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:34.906: fused provider received location[1]
+    12-06 01:29:34.906: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:34.906: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:35.909: gps provider received location[1]
+    12-06 01:29:35.909: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:35.909: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:35.910: network provider received location[1]
+    12-06 01:29:35.910: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:35.910: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:35.910: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:35.911: fused provider received location[1]
+    12-06 01:29:35.911: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:35.911: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:36.914: gps provider received location[1]
+    12-06 01:29:36.914: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:36.914: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:36.915: network provider received location[1]
+    12-06 01:29:36.915: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:36.915: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:36.915: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:36.916: fused provider received location[1]
+    12-06 01:29:36.916: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:36.916: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:37.919: gps provider received location[1]
+    12-06 01:29:37.919: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:37.919: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:37.920: network provider received location[1]
+    12-06 01:29:37.921: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:37.921: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:37.921: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:37.921: fused provider received location[1]
+    12-06 01:29:37.921: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:37.922: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:38.927: gps provider received location[1]
+    12-06 01:29:38.929: gps provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:38.930: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:38.931: network provider received location[1]
+    12-06 01:29:38.931: network provider delivered location[1] to 1000/android[GnssService]/9EC8039D
+    12-06 01:29:38.931: network provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:38.932: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
+    12-06 01:29:38.932: fused provider received location[1]
+    12-06 01:29:38.932: fused provider delivered location[1] to 10192/com.gpsultra.app/4070AF9E
+    12-06 01:29:38.932: passive provider delivered location[1] to 10131/com.google.android.gms[network_location_provider]/56590747
