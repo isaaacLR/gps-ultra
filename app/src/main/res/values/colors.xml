@@ -6,10 +6,10 @@
     <color name="muted">#8C8C8C</color>
     <color name="faint">#5C5C5C</color>
     <color name="map_btn_bg">#00000000</color>
-    <color name="glass">#D91B1B1E</color>
+    <color name="glass">#FF141416</color>
     <color name="glass_edge">#2BFFFFFF</color>
     <color name="glass_fill">#1FFFFFFF</color>
-    <color name="sheet">#F2141416</color>
+    <color name="sheet">#FF111113</color>
     <color name="accent">#4285F4</color>
     <color name="success">#22C55E</color>
     <color name="warning">#F59E0B</color>
